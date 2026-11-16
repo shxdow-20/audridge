@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Audridge</string>
+    <string name="bridge_title">Listen closer.</string>
+    <string name="bridge_description">Send supported TV audio straight to your phone over Wi-Fi. The TV serves the receiver page; no Mac relay is needed.</string>
+    <string name="bridge_status_label">BRIDGE STATUS</string>
+    <string name="quick_start_label">HOW IT WORKS</string>
+    <string name="quick_start_one">Connect your phone and TV to the same Wi-Fi.</string>
+    <string name="quick_start_two">Scan the QR code with your phone camera.</string>
+    <string name="quick_start_three">Start listening and approve audio capture on the TV.</string>
+    <string name="capture_note">Some streaming apps restrict audio capture, so sound may stay on the TV.</string>
+    <string name="status_ready">Ready. Start the bridge to show the browser link.</string>
+    <string name="status_stopped">Audridge stopped.</string>
+    <string name="status_starting">Waiting for audio-capture approval…</string>
+    <string name="permission_required">Permission was not granted. Tap Start audio bridge to try again.</string>
+    <string name="start_bridge">Start bridge</string>
+    <string name="stop_bridge">Stop bridge</string>
+    <string name="notification_title">Audridge is running</string>
+    <string name="notification_text">Waiting for a phone on the local network.</string>
+    <string name="notification_stop">Stop</string>
+</resources>

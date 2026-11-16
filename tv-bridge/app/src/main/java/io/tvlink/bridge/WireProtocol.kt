@@ -1,0 +1,80 @@
+package io.tvlink.bridge
+
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+internal object WireProtocol {
+    const val VERSION = 2
+    const val CODEC_PCM_S16LE = 1
+    const val DEFAULT_CHANNELS = 2
+    const val SURROUND_CHANNELS = 6
+    const val SAMPLE_RATE = 48_000
+    const val BITS_PER_SAMPLE = 16
+    const val FRAME_MILLIS = 10
+    fun frameBytes(channels: Int) = SAMPLE_RATE / 1000 * FRAME_MILLIS * channels * (BITS_PER_SAMPLE / 8)
+
+    const val TYPE_CONTROL = 0x01
+    const val TYPE_AUDIO = 0x02
+    const val MAX_MESSAGE_BYTES = 65_536
+
+    fun writeHandshake(output: DataOutputStream) {
+        output.write(encodeHandshake())
+        output.flush()
+    }
+
+    fun encodeHandshake(): ByteArray = ByteArrayOutputStream().also { bytes ->
+        DataOutputStream(bytes).use { output ->
+            output.write(byteArrayOf('T'.code.toByte(), 'V'.code.toByte(), 'A'.code.toByte(), 'U'.code.toByte()))
+            output.writeShort(VERSION)
+            output.writeByte(CODEC_PCM_S16LE)
+            output.writeByte(0) // The active channel count is announced in the start status.
+            output.writeInt(SAMPLE_RATE)
+            output.writeByte(BITS_PER_SAMPLE)
+            output.write(byteArrayOf(0, 0, 0))
+        }
+    }.toByteArray()
+
+    fun writeControl(output: DataOutputStream, value: JSONObject) {
+        output.write(encodeControl(value))
+        output.flush()
+    }
+
+    fun encodeControl(value: JSONObject): ByteArray = encodeMessage(TYPE_CONTROL, value.toString().toByteArray(Charsets.UTF_8))
+
+    fun writeAudio(
+        output: DataOutputStream,
+        sequence: Long,
+        timestampNanos: Long,
+        pcm: ByteArray
+    ) {
+        output.write(encodeAudio(sequence, timestampNanos, pcm))
+        output.flush()
+    }
+
+    fun encodeAudio(sequence: Long, timestampNanos: Long, pcm: ByteArray): ByteArray {
+        val packet = ByteBuffer.allocate(16 + pcm.size).order(ByteOrder.BIG_ENDIAN)
+            .putInt(sequence.toInt())
+            .putLong(timestampNanos)
+            .putInt(pcm.size)
+            .put(pcm)
+            .array()
+        return encodeMessage(TYPE_AUDIO, packet)
+    }
+
+    private fun writeMessage(output: DataOutputStream, type: Int, body: ByteArray) {
+        output.write(encodeMessage(type, body))
+    }
+
+    private fun encodeMessage(type: Int, body: ByteArray): ByteArray {
+        val length = body.size + 1
+        require(length in 1..MAX_MESSAGE_BYTES) { "Invalid Audridge message size: $length" }
+        return ByteBuffer.allocate(4 + length).order(ByteOrder.BIG_ENDIAN)
+            .putInt(length)
+            .put(type.toByte())
+            .put(body)
+            .array()
+    }
+}

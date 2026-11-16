@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05070c">
+  <meta name="description" content="Control Android TV from your phone browser. Audridge remote works independently from the Audridge audio bridge app.">
+  <title>Audridge TV Remote</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #05070c; color: #f4f7fc; --blue:#4d8dff; --muted:#9bacc5; --line:#1a2a42; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100svh; padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom)); background:#070809; }
+    body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px); background-size:34px 34px; mask-image:linear-gradient(to bottom,#000 0%,#0008 60%,transparent 100%); }
+    .pointer-glow { position:fixed; z-index:3; left:0; top:0; width:min(270px,68vw); aspect-ratio:1; border-radius:50%; pointer-events:none; opacity:0; transform:translate3d(var(--pointer-x,-1000px),var(--pointer-y,-1000px),0) translate(-50%,-50%); background:radial-gradient(circle,#347dff50 0%,#286fe928 30%,transparent 69%); filter:blur(12px); transition:opacity .22s ease; }
+    body.has-pointer-glow .pointer-glow { opacity:1; }
+    @media (hover:none),(pointer:coarse) { .pointer-glow { display:none; } }
+    main { position:relative; z-index:2; width:min(100%,560px); margin:0 auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:3px 0 27px; }
+    .brand { color:white; display:flex; align-items:center; gap:9px; text-decoration:none; font-weight:850; font-size:1.02rem; }
+    .brand-mark { width:34px; height:34px; display:grid; place-items:center; border-radius:11px; background:#2f74e7; }
+    .brand-mark svg { width:18px; height:18px; }
+    .links { display:flex; gap:13px; font-size:.82rem; }
+    a { color:#a9caff; }
+    .links a { color:#b7c8df; text-decoration:none; }
+    .hero { text-align:center; padding:8px 8px 22px; }
+    .eyebrow { color:#8eb8ff; font-size:.74rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    h1 { margin:9px 0; font-size:clamp(2.1rem,9vw,3rem); line-height:1.04; letter-spacing:-.04em; }
+    .intro { color:#b7c5d9; margin:0 auto; max-width:440px; }
+    .card { border:1px solid #25282d; background:linear-gradient(155deg,#121417,#0b0d10 80%); border-radius:16px; padding:19px; box-shadow:0 18px 52px #0008; }
+    label { display:block; margin-bottom:7px; color:#d9e4f5; font-size:.88rem; font-weight:650; }
+    input:not([type="checkbox"]) { width:100%; min-height:49px; border:1px solid #35393f; border-radius:10px; background:#15171a; color:#fff; padding:0 13px; font:inherit; font-size:1rem; }
+    input:focus { outline:3px solid #4d8dff44; border-color:var(--blue); }
+    .row { display:flex; gap:9px; margin-top:10px; }
+    button { min-height:48px; border:0; border-radius:13px; padding:0 16px; font:inherit; font-weight:750; cursor:pointer; touch-action:manipulation; }
+    button:disabled { opacity:.45; cursor:default; }
+    .primary { color:white; background:linear-gradient(135deg,#4c8dff,#2f6fe0); box-shadow:0 8px 22px #2d6fdf33; }
+    .secondary { color:#e8f0fd; background:#1a1d22; border:1px solid #343941; }
+    .wide { flex:1; }
+    .status { min-height:1.4em; margin:13px 1px 0; color:#b5c3d7; font-size:.9rem; }
+    .status.good { color:#8bb8ff; }
+    .status.bad { color:#ffaaaa; }
+    .pairing { margin-top:12px; padding:13px; border:1px solid #282d35; border-radius:12px; background:#0d1015; }
+    .pairing p { margin:0 0 9px; color:#a9bad2; font-size:.84rem; }
+    .pair-row { display:flex; gap:8px; }
+    .pair-row input { text-transform:uppercase; letter-spacing:.2em; text-align:center; font-weight:750; }
+    .controls { margin-top:17px; }
+    .app-launcher { margin:0 0 16px; padding:14px; border:1px solid #252d3a; border-radius:14px; background:linear-gradient(145deg,#111722,#0b0d12); }
+    .app-section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .app-section-head h2 { font-size:.94rem; margin:0; }
+    .app-section-head span { color:#8ea3c0; font-size:.7rem; }
+    .app-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:11px; }
+    .app-shortcut { min-width:0; min-height:82px; padding:8px 5px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; color:#eef4ff; background:#151a22; border:1px solid #2b3442; border-radius:12px; transition:transform .14s ease,border-color .14s ease,background .14s ease; }
+    .app-shortcut:not(:disabled):hover,.app-shortcut:not(:disabled):focus-visible { border-color:#5794ff; background:#192538; }
+    .app-shortcut:not(:disabled):active { transform:scale(.97); }
+    .app-logo { width:35px; height:35px; display:block; flex:0 0 auto; object-fit:contain; border-radius:8px; }
+    .app-logo.hotstar { width:35px; height:35px; object-fit:contain; border-radius:8px; }
+    .app-logo.hotstar-wordmark { width:56px; height:35px; object-fit:contain; border-radius:0; }
+    .app-shortcut small { max-width:100%; overflow:hidden; color:#c7d3e5; font-size:.7rem; line-height:1.1; text-overflow:ellipsis; white-space:nowrap; }
+    .app-launch-status { min-height:1.15em; margin:9px 1px 0; color:#91a5c1; font-size:.72rem; }
+    .remote-controls-head { margin:0 0 10px; padding:0 2px; }
+    .key { min-height:56px; padding:5px; display:grid; place-items:center; gap:1px; color:#eaf2ff; background:#181c23; border:1px solid #343a44; border-radius:12px; user-select:none; -webkit-user-select:none; touch-action:none; }
+    .key .symbol { font-size:1.12rem; line-height:1; }
+    .key .symbol svg { display:block; width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    #muteKey .mute-slash { display:none; }
+    #muteKey.is-muted .sound-waves { display:none; }
+    #muteKey.is-muted .mute-slash { display:block; }
+    #muteKey.is-muted { color:#fff; background:#1d2a3d; border-color:#4b79b8; }
+    #muteKey.is-muted small { color:#b9d3fa; }
+    .key small { color:#9fb1cb; font-size:.67rem; line-height:1.1; }
+    .key-row { display:flex; gap:8px; margin-top:9px; }
+    .key-row .key { flex:1; }
+    .volume-meter { width:100%; margin:10px 0 0; padding:14px 16px; display:grid; gap:12px; color:#dce8fb; background:#10151d; border:1px solid #293343; border-radius:18px; }
+    .volume-meter-head { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:.8rem; }
+    .volume-meter-value { color:#a9b8ce; font-variant-numeric:tabular-nums; }
+    .volume-meter.is-muted .volume-meter-value { color:#8b97a9; }
+    .volume-meter-track { height:10px; overflow:hidden; border-radius:999px; background:#293343; }
+    .volume-meter-fill { display:block; width:0%; height:100%; border-radius:inherit; background:#4d8dff; transition:width 180ms ease,background-color 180ms ease; }
+    .volume-meter.is-muted .volume-meter-fill { background:#75839a; }
+    .touchpad { position:relative; width:min(100%,390px); aspect-ratio:1.12; margin:14px auto 0; padding:17px; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); overflow:hidden; border:1px solid #3b4655; border-radius:30px; background:linear-gradient(145deg,#1b2431,#10151d 72%); box-shadow:inset 0 1px 0 #ffffff12,inset 0 -16px 32px #05070b70,0 14px 34px #0008; touch-action:none; user-select:none; }
+    .touchpad::before { content:""; position:absolute; inset:8px; border:1px solid #ffffff0a; border-radius:23px; pointer-events:none; }
+    .touch-trail { position:absolute; z-index:2; inset:0; width:100%; height:100%; pointer-events:none; }
+    .touch-key { position:relative; z-index:3; align-self:center; justify-self:center; width:58px; height:58px; min-height:58px; padding:0; display:grid; place-items:center; color:#eaf2ff; background:#1b222d; border:1px solid #3b4655; border-radius:18px; box-shadow:0 3px 9px #0007; font-size:1.5rem; }
+    .touch-up { grid-row:1; grid-column:2; }
+    .touch-left { grid-row:2; grid-column:1; }
+    .touch-right { grid-row:2; grid-column:3; }
+    .touch-down { grid-row:3; grid-column:2; }
+    .touchpad-hint { margin:9px 0 13px; color:#9ba9bf; font-size:.76rem; text-align:center; }
+    .form { display:flex; gap:8px; margin-top:11px; }
+    .form input { min-width:0; }
+    .form button { flex:0 0 auto; }
+    details.custom-app { margin-top:10px; border-top:1px solid #252b35; padding-top:9px; }
+    details.custom-app summary { color:#9fb1cb; cursor:pointer; font-size:.78rem; }
+    .fine { margin:14px 3px 0; color:#879ab5; font-size:.81rem; }
+    [hidden] { display:none !important; }
+    @media(prefers-reduced-motion:reduce) { .pointer-glow { transition:none; } }
+    @media(max-width:390px) { .row{flex-direction:column}.links{gap:9px;font-size:.76rem}.card{padding:16px}.touchpad{width:min(100%,390px);padding:13px;border-radius:26px}.touchpad::before{inset:7px;border-radius:19px}.key-row{gap:7px} }
+  </style>
+</head>
+<body>
+  <div class="pointer-glow" aria-hidden="true"></div>
+  <main>
+    <header>
+      <a class="brand" href="/landing"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg></span>Audridge</a>
+      <nav class="links" aria-label="Audridge pages"><a href="/">Audio + remote</a><a href="/landing">About</a></nav>
+    </header>
+    <section class="hero">
+      <div class="eyebrow">No audio bridge needed</div>
+      <h1>Android TV remote, in your browser.</h1>
+      <p class="intro">Launch apps, navigate, change volume and type on your TV over your local Wi-Fi network.</p>
+    </section>
+    <section class="card" aria-label="Connect to Android TV remote">
+      <label for="tvAddress">TV address</label>
+      <input id="tvAddress" inputmode="decimal" autocomplete="off" placeholder="Find your TV or enter its IP address">
+      <div class="row">
+        <button id="discover" class="secondary" type="button">Find TV</button>
+        <button id="connect" class="primary wide" type="button">Connect remote</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Find your Android TV on the local network.</p>
+      <div id="pairing" class="pairing" hidden>
+        <p>Enter the six-character code shown on your TV. This pairs Audridge with the TV for future use.</p>
+        <div class="pair-row"><input id="pairCode" inputmode="text" autocapitalize="characters" autocomplete="one-time-code" maxlength="6" placeholder="ABC123" aria-label="TV pairing code"><button id="pair" class="primary" type="button">Pair</button></div>
+      </div>
+      <div id="controls" class="controls" hidden>
+        <section class="app-launcher" aria-label="TV app shortcuts">
+          <div class="app-section-head"><h2>Open an app</h2><span>One tap to launch</span></div>
+          <div class="app-grid">
+            <button class="app-shortcut" type="button" data-app-market="hotstar" data-app-name="JioHotstar" data-app-link="hotstar://www.hotstar.com" data-international-name="Disney+ Hotstar" data-international-logo="https://upload.wikimedia.org/wikipedia/commons/1/1e/Disney%2B_Hotstar_logo.svg" aria-label="Open JioHotstar on TV"><img class="app-logo hotstar" src="https://play-lh.googleusercontent.com/02xiO0ptbXjD8NR3sbS2StP1P9aytDN56dDR15zqM_i66Vwq5W_hD-98CoFxvRVoUS4uV_xMSv-iQh3nQFeDeQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>JioHotstar</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Sony LIV" data-app-link="sonyliv://" aria-label="Open Sony LIV on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/_nY78v_nwwODXHZqwAlpnfpjCK1CgkBgjmwMudmmr_3wujgSyOd8rbzWGrGivSgSJS5qvrFA16LFxtRYZsvTvQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Sony LIV</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Netflix" data-app-link="netflix://" aria-label="Open Netflix on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/fXVS45nukV1x9PYVSKHkCQK0QGCOishIvAOxIZS3sgRem8HS7l9l94_Ggj-WZPrTLePRdNYN4pp4SPAQL7oS0PU=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Netflix</small></button>
+            <button class="app-shortcut" type="button" data-app-name="YouTube" data-app-link="https://www.youtube.com" aria-label="Open YouTube on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/QNmuZQc9I6Zbe3mWnSr0hycnENqGFCI5p3yE29Hkxtf22T0IWS6zTrpxULLyyjWpB7ONAXDsDQXnXcVWokl3eg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>YouTube</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Spotify" data-app-link="spotify://" aria-label="Open Spotify on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/IzQgYCcnCFCD08GR-3bdtcT8xzOvrNkC84avGT5CwTX2VIqmTmKKJcP_Cd4JoBOdmCMlTndlOzV6hrthg2fOWA=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Spotify</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Prime Video" data-app-link="https://app.primevideo.com" aria-label="Open Prime Video on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/qyXqjzPggunbifX0ODhCehdy4ei0F90u0N3f4pPk8NhgCZD75dH8bdQYPROGRVlTVOs8B8JAT58X6ImMZv5ugHg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Prime Video</small></button>
+          </div>
+          <p id="appLaunchStatus" class="app-launch-status" role="status" aria-live="polite">Choose an app to open it on your TV.</p>
+        </section>
+        <div class="app-section-head remote-controls-head"><h2>Remote controls</h2><span>Tap or swipe</span></div>
+        <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad to select, or draw a circle to seek.">
+          <canvas class="touch-trail" aria-hidden="true"></canvas>
+          <button class="key touch-key touch-up remote-key" data-key="19" aria-label="Up" title="Up">↑</button>
+          <button class="key touch-key touch-left remote-key" data-key="21" aria-label="Left" title="Left">←</button>
+          <button class="key touch-key touch-right remote-key" data-key="22" aria-label="Right" title="Right">→</button>
+          <button class="key touch-key touch-down remote-key" data-key="20" aria-label="Down" title="Down">↓</button>
+        </div>
+        <p class="touchpad-hint">Swipe to move · tap an arrow or the pad to select · clockwise to seek forward, counterclockwise to rewind</p>
+        <div class="key-row">
+          <button class="key remote-key" data-key="4" aria-label="Back"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h9a7 7 0 0 1 7 7v3"/></svg></span><small>Back</small></button>
+          <button id="homeKey" class="key remote-key" data-key="3" aria-label="Home"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-5h6v5"/></svg></span><small>Home</small></button>
+        </div>
+        <div class="key-row">
+          <button class="key remote-key" data-key="25" aria-label="Volume down"><span class="symbol">−</span><small>Volume</small></button>
+          <button id="muteKey" class="key remote-key" data-key="164" aria-label="Mute"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15 9a5 5 0 0 1 0 6m2.5-8.5a9 9 0 0 1 0 11"/><path class="mute-slash" d="m15 9 6 6m0-6-6 6"/></svg></span><small>Mute</small></button>
+          <button class="key remote-key" data-key="24" aria-label="Volume up"><span class="symbol">+</span><small>Volume</small></button>
+        </div>
+        <div id="tvVolumeMeter" class="volume-meter" role="meter" aria-label="TV volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="volume-meter-head"><span>TV volume</span><strong id="tvVolumeValue" class="volume-meter-value">Waiting for TV</strong></div>
+          <div class="volume-meter-track" aria-hidden="true"><span id="tvVolumeFill" class="volume-meter-fill"></span></div>
+        </div>
+        <div class="key-row">
+          <button class="key remote-key" data-key="85" aria-label="Play or pause"><span class="symbol">▷Ⅱ</span><small>Play / pause</small></button>
+          <button class="key remote-key" data-key="26" aria-label="Power"><span class="symbol">⏻</span><small>Power</small></button>
+        </div>
+        <div class="form"><input id="tvText" autocomplete="off" placeholder="Type on TV"><button id="sendText" class="secondary" type="button">Send</button></div>
+        <details class="custom-app"><summary>Open another app link</summary><div class="form"><input id="appLink" autocomplete="off" autocapitalize="off" placeholder="Paste a TV app link"><button id="openApp" class="secondary" type="button">Open</button></div></details>
+      </div>
+    </section>
+    <p class="fine">Keep Audridge running on your TV and connect your phone to the same Wi‑Fi. Android TV Remote service must be available, and first-time pairing must be approved on the TV.</p>
+  </main>
+  <script>
+    const addressInput = document.querySelector("#tvAddress");
+    const statusEl = document.querySelector("#status");
+    const connectButton = document.querySelector("#connect");
+    const pairingEl = document.querySelector("#pairing");
+    const controlsEl = document.querySelector("#controls");
+    const socketState = { socket:null, connected:false, name:"" };
+    const volumeState = { level:null, maximum:null, muted:false };
+    function status(message, kind="") { statusEl.textContent=message; statusEl.className=`status ${kind}`; }
+    function send(command) { if(socketState.socket?.readyState===WebSocket.OPEN) socketState.socket.send(JSON.stringify(command)); }
+    async function findTv() {
+      addressInput.value=location.hostname;
+      socketState.name="Audridge";
+      status("This page is hosted by your TV. Connect when you're ready.","good");
+    }
+    function connectRemote() {
+      const address=addressInput.value.trim();
+      if(!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)) { status("Enter the TV's local IP address or use Find TV.","bad"); return; }
+      if(socketState.connected) {
+        send({type:"remote_disconnect"}); socketState.connected=false; controlsEl.hidden=true; pairingEl.hidden=true;
+        connectButton.textContent="Connect remote"; status("Remote disconnected."); return;
+      }
+      if(socketState.socket?.readyState===WebSocket.OPEN) { send({type:"remote_connect"}); status("Connecting to the TV remote…"); return; }
+      socketState.name=socketState.name||address;
+      const url=new URL("/audio",location.href); url.protocol=location.protocol==="https:"?"wss:":"ws:"; url.searchParams.set("tv",address); url.searchParams.set("name",socketState.name);
+      const socket=new WebSocket(url); socketState.socket=socket;
+      connectButton.disabled=true; status("Connecting to the TV remote…");
+      socket.onopen=()=>{connectButton.disabled=false;send({type:"remote_connect"});};
+      socket.onmessage=(event)=>{
+        if(typeof event.data!=="string") return;
+        let message; try{message=JSON.parse(event.data);}catch{return;}
+        if(message.proxy==="error") { status("Audio bridge is offline; remote control can still connect.","good"); return; }
+        if(message.type!=="remote_state") return;
+        socketState.connected=Boolean(message.connected);
+        controlsEl.hidden=!socketState.connected; pairingEl.hidden=!message.pairingNeeded;
+        connectButton.disabled=false; connectButton.textContent=socketState.connected?"Disconnect remote":"Reconnect remote";
+        status(message.status||"Remote status updated.",socketState.connected?"good":"");
+        const volume=message.volume;
+        if(volume&&volume.maximum>0) {
+          volumeState.level=Number(volume.level);
+          volumeState.maximum=Number(volume.maximum);
+          volumeState.muted=Boolean(volume.muted);
+          const volumeMeter=document.querySelector("#tvVolumeMeter");
+          const volumePercent=Math.max(0,Math.min(100,volumeState.level/volumeState.maximum*100));
+          document.querySelector("#tvVolumeValue").textContent=`${volumeState.level} / ${volumeState.maximum}${volumeState.muted?" · Muted":""}`;
+          document.querySelector("#tvVolumeFill").style.width=`${volumePercent}%`;
+          volumeMeter.setAttribute("aria-valuemax",String(volumeState.maximum));
+          volumeMeter.setAttribute("aria-valuenow",String(volumeState.level));
+          volumeMeter.setAttribute("aria-valuetext",`${volumeState.level} of ${volumeState.maximum}${volumeState.muted?", muted":""}`);
+          volumeMeter.classList.toggle("is-muted",volumeState.muted);
+          const muteKey=document.querySelector("#muteKey");
+          muteKey.classList.toggle("is-muted",volumeState.muted);
+          muteKey.setAttribute("aria-label",volumeState.muted?"Unmute":"Mute");
+          muteKey.querySelector("small").textContent=volumeState.muted?"Unmute":"Mute";
+        }
+      };
+      socket.onerror=()=>{connectButton.disabled=false;status("Could not connect to Android TV Remote. Check Wi‑Fi and TV settings.","bad");};
+      socket.onclose=()=>{socketState.connected=false;controlsEl.hidden=true;pairingEl.hidden=true;connectButton.disabled=false;connectButton.textContent="Connect remote";status("Remote connection closed.");};
+    }
+    function setupKey(button) {
+      const key=Number(button.dataset.key); let timer; let longStarted=false; let suppressClick=false;
+      button.addEventListener("pointerdown",event=>{if(event.button!==undefined&&event.button!==0)return;longStarted=false;timer=setTimeout(()=>{longStarted=true;send({type:"remote_key",key,direction:1});},450);});
+      const finish=()=>{clearTimeout(timer);if(longStarted){send({type:"remote_key",key,direction:2});longStarted=false;suppressClick=true;setTimeout(()=>suppressClick=false,0);}};
+      button.addEventListener("pointerup",finish);button.addEventListener("pointercancel",finish);
+      button.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return;}if(!longStarted)send({type:"remote_key",key,direction:3});});
+    }
+    document.querySelectorAll(".remote-key").forEach(setupKey);
+    function setupTouchTrail(pad) {
+      const canvas=pad.querySelector(".touch-trail"),context=canvas?.getContext("2d");if(!canvas||!context)return;
+      const trails=[];let frame=0;
+      const resize=()=>{const bounds=pad.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);context.setTransform(ratio,0,0,ratio,0,0);};
+      const draw=()=>{frame=0;const bounds=pad.getBoundingClientRect(),now=performance.now();context.clearRect(0,0,bounds.width,bounds.height);
+        for(const trail of trails){while(trail.points.length>2&&now-trail.points[1].time>520)trail.points.shift();
+          for(let index=1;index<trail.points.length;index++){const start=trail.points[index-1],end=trail.points[index],alpha=Math.max(0,1-(now-end.time)/520);if(!alpha)continue;context.beginPath();context.moveTo(start.x,start.y);context.lineTo(end.x,end.y);context.strokeStyle=`rgba(111,169,255,${alpha*.88})`;context.lineWidth=3*alpha+1;context.lineCap="round";context.lineJoin="round";context.shadowColor=`rgba(75,139,255,${alpha*.8})`;context.shadowBlur=9*alpha;context.stroke();}
+          const last=trail.points[trail.points.length-1],alpha=Math.max(0,1-(now-last.time)/520);if(alpha&&trail.points.length===1){context.beginPath();context.arc(last.x,last.y,3.5,0,Math.PI*2);context.fillStyle=`rgba(154,194,255,${alpha})`;context.shadowColor=`rgba(75,139,255,${alpha*.8})`;context.shadowBlur=9*alpha;context.fill();}context.shadowBlur=0;}
+        for(let index=trails.length-1;index>=0;index--){const trail=trails[index],last=trail.points[trail.points.length-1];if(!trail.active&&now-last.time>520)trails.splice(index,1);}if(trails.length)frame=requestAnimationFrame(draw);};
+      const requestDraw=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+      const point=event=>{const bounds=pad.getBoundingClientRect();return{x:event.clientX-bounds.left,y:event.clientY-bounds.top,time:performance.now()};};
+      resize();if("ResizeObserver" in window)new ResizeObserver(resize).observe(pad);else window.addEventListener("resize",resize,{passive:true});
+      pad.addEventListener("pointerdown",event=>{if(event.pointerType!=="touch"||event.target.closest("button"))return;trails.push({id:event.pointerId,active:true,points:[point(event)]});requestDraw();},{passive:true});
+      pad.addEventListener("pointermove",event=>{if(event.pointerType!=="touch")return;const trail=[...trails].reverse().find(item=>item.id===event.pointerId&&item.active);if(!trail)return;const next=point(event),previous=trail.points[trail.points.length-1];if(Math.hypot(next.x-previous.x,next.y-previous.y)>=2)trail.points.push(next);requestDraw();},{passive:true});
+      const endTrail=event=>{const trail=[...trails].reverse().find(item=>item.id===event.pointerId&&item.active);if(!trail)return;trail.points.push(point(event));trail.active=false;requestDraw();};
+      pad.addEventListener("pointerup",endTrail,{passive:true});pad.addEventListener("pointercancel",endTrail,{passive:true});
+    }
+    function setupTouchpadGestures(sendCommand) {
+      const pad=document.querySelector("#touchpad");setupTouchTrail(pad);let gesture=null;
+      const wrapAngle=angle=>angle>Math.PI?angle-Math.PI*2:angle< -Math.PI?angle+Math.PI*2:angle;
+      pad.addEventListener("pointerdown",event=>{
+        if(event.target.closest("button")||(event.button!==undefined&&event.button!==0))return;
+        const bounds=pad.getBoundingClientRect(),centerX=bounds.left+bounds.width/2,centerY=bounds.top+bounds.height/2;
+        const x=event.clientX-centerX,y=event.clientY-centerY;
+        gesture={id:event.pointerId,startX:event.clientX,startY:event.clientY,centerX,centerY,lastAngle:Math.atan2(y,x),lastRadius:Math.hypot(x,y),maxTravel:0,rotation:0,seekTriggered:false};
+        try{pad.setPointerCapture(event.pointerId);}catch{}
+      });
+      pad.addEventListener("pointermove",event=>{
+        if(!gesture||gesture.id!==event.pointerId)return;
+        const x=event.clientX-gesture.centerX,y=event.clientY-gesture.centerY,radius=Math.hypot(x,y);
+        gesture.maxTravel=Math.max(gesture.maxTravel,Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY));
+        if(radius>34&&gesture.lastRadius>24) {
+          const angle=Math.atan2(y,x);gesture.rotation+=wrapAngle(angle-gesture.lastAngle);
+          if(Math.abs(gesture.rotation)>=Math.PI*1.5) {
+            sendCommand({type:"remote_key",key:gesture.rotation>0?90:89,direction:3});
+            gesture.rotation=0;gesture.seekTriggered=true;
+          }
+          gesture.lastAngle=angle;
+        } else if(radius>34) gesture.lastAngle=Math.atan2(y,x);
+        gesture.lastRadius=radius;
+      });
+      const finishGesture=event=>{
+        if(!gesture||gesture.id!==event.pointerId)return;
+        const current=gesture;gesture=null;
+        const dx=event.clientX-current.startX,dy=event.clientY-current.startY,travel=Math.hypot(dx,dy);
+        if(current.seekTriggered)return;
+        if(current.maxTravel<18) sendCommand({type:"remote_key",key:23,direction:3});
+        else if(travel>=32&&Math.abs(current.rotation)<Math.PI*1.25) {
+          const key=Math.abs(dx)>Math.abs(dy)?(dx<0?21:22):(dy<0?19:20);
+          const repeats=Math.max(1,Math.min(4,Math.floor(travel/65)));
+          for(let index=0;index<repeats;index++)sendCommand({type:"remote_key",key,direction:3});
+        }
+      };
+      pad.addEventListener("pointerup",finishGesture);
+      pad.addEventListener("pointercancel",()=>{gesture=null;});
+    }
+    setupTouchpadGestures(send);
+    document.querySelector("#discover").addEventListener("click",findTv);
+    connectButton.addEventListener("click",connectRemote);
+    document.querySelector("#pair").addEventListener("click",()=>{send({type:"remote_pair_code",code:document.querySelector("#pairCode").value.trim().toUpperCase()});document.querySelector("#pairCode").value="";});
+    document.querySelector("#pairCode").addEventListener("input",event=>{event.target.value=event.target.value.toUpperCase().replace(/[^0-9A-F]/g,"").slice(0,6);});
+    document.querySelector("#sendText").addEventListener("click",()=>{const field=document.querySelector("#tvText");if(field.value){send({type:"remote_text",text:field.value});field.value="";}});
+    document.querySelector("#tvText").addEventListener("keydown",event=>{if(event.key==="Enter")document.querySelector("#sendText").click();});
+    document.querySelector("#openApp").addEventListener("click",()=>{const link=document.querySelector("#appLink").value.trim();if(link)send({type:"remote_launch",link});});
+    function applyHotstarMarket() {
+      const shortcut=document.querySelector('[data-app-market="hotstar"]');
+      if(!shortcut)return;
+      const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const localeRegions=(navigator.languages?.length?navigator.languages:[navigator.language]).map(tag=>{
+        try{return new Intl.Locale(tag).region;}catch{return "";}
+      });
+      const isIndia=timeZone==="Asia/Kolkata"||timeZone==="Asia/Calcutta"||localeRegions.includes("IN");
+      if(!isIndia){
+        const name=shortcut.dataset.internationalName;
+        shortcut.dataset.appName=name;
+        shortcut.querySelector("small").textContent=name;
+        shortcut.querySelector("img").src=shortcut.dataset.internationalLogo;
+        shortcut.querySelector("img").classList.add("hotstar-wordmark");
+        shortcut.setAttribute("aria-label",`Open ${name} on TV`);
+      }
+    }
+    applyHotstarMarket();
+    document.querySelectorAll(".app-shortcut").forEach(button=>button.addEventListener("click",()=>{
+      send({type:"remote_launch",link:button.dataset.appLink});
+      document.querySelector("#appLaunchStatus").textContent=`Opening ${button.dataset.appName} on your TV…`;
+    }));
+    findTv();
+  </script>
+  <script>
+    (() => {
+      const glow = document.querySelector('.pointer-glow');
+      if (!glow || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let targetX = 0, targetY = 0, glowX = 0, glowY = 0, velocityX = 0, velocityY = 0, frame = 0, positioned = false;
+      const follow = () => {
+        const dx = targetX - glowX, dy = targetY - glowY;
+        if (reducedMotion) { glowX = targetX; glowY = targetY; }
+        else {
+          velocityX = (velocityX + dx * .2) * .68;
+          velocityY = (velocityY + dy * .2) * .68;
+          glowX += velocityX; glowY += velocityY;
+        }
+        glow.style.setProperty('--pointer-x', `${glowX}px`);
+        glow.style.setProperty('--pointer-y', `${glowY}px`);
+        if (reducedMotion || (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(velocityX) < .15 && Math.abs(velocityY) < .15)) { frame = 0; return; }
+        frame = requestAnimationFrame(follow);
+      };
+      const move = (event) => {
+        if (event.pointerType === 'touch') return;
+        targetX = event.clientX; targetY = event.clientY;
+        if (!positioned) { glowX = targetX; glowY = targetY; positioned = true; }
+        document.body.classList.add('has-pointer-glow');
+        if (!frame) frame = requestAnimationFrame(follow);
+      };
+      document.addEventListener('pointermove', move, { passive: true });
+      document.addEventListener('pointerdown', move, { passive: true });
+      document.addEventListener('pointerup', move, { passive: true });
+      document.addEventListener('pointerleave', () => document.body.classList.remove('has-pointer-glow'));
+    })();
+  </script>
+</body>
+</html>

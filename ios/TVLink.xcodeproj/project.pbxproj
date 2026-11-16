@@ -1,0 +1,192 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000001 /* TVLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000001 /* TVLinkApp.swift */; };
+		A00000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000002 /* ContentView.swift */; };
+		A00000000000000000000003 /* TVLinkModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000003 /* TVLinkModel.swift */; };
+		A00000000000000000000004 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000004 /* AudioPlayer.swift */; };
+		A00000000000000000000005 /* AudioRingBuffer.c in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000005 /* AudioRingBuffer.c */; };
+		A00000000000000000000006 /* TVRemoteClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000010 /* TVRemoteClient.swift */; };
+		A00000000000000000000007 /* RemoteIdentity.p12 in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000011 /* RemoteIdentity.p12 */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B00000000000000000000001 /* TVLinkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLinkApp.swift; sourceTree = "<group>"; };
+		B00000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B00000000000000000000003 /* TVLinkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLinkModel.swift; sourceTree = "<group>"; };
+		B00000000000000000000004 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
+		B00000000000000000000005 /* AudioRingBuffer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = AudioRingBuffer.c; sourceTree = "<group>"; };
+		B00000000000000000000006 /* AudioRingBuffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioRingBuffer.h; sourceTree = "<group>"; };
+		B00000000000000000000007 /* TVLink-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TVLink-Bridging-Header.h; sourceTree = "<group>"; };
+		B00000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B00000000000000000000009 /* Audridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Audridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000010 /* TVRemoteClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteClient.swift; sourceTree = "<group>"; };
+		B00000000000000000000011 /* RemoteIdentity.p12 */ = {isa = PBXFileReference; lastKnownFileType = file; path = RemoteIdentity.p12; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C00000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D00000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D00000000000000000000002 /* Audridge */,
+				D00000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D00000000000000000000002 /* Audridge */ = {
+			isa = PBXGroup;
+			path = TVLink;
+			sourceTree = "<group>";
+			children = (
+				B00000000000000000000001 /* TVLinkApp.swift */,
+				B00000000000000000000002 /* ContentView.swift */,
+				B00000000000000000000003 /* TVLinkModel.swift */,
+				B00000000000000000000004 /* AudioPlayer.swift */,
+				B00000000000000000000005 /* AudioRingBuffer.c */,
+				B00000000000000000000006 /* AudioRingBuffer.h */,
+				B00000000000000000000007 /* TVLink-Bridging-Header.h */,
+				B00000000000000000000008 /* Info.plist */,
+				B00000000000000000000010 /* TVRemoteClient.swift */,
+				B00000000000000000000011 /* RemoteIdentity.p12 */,
+			);
+		};
+		D00000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (B00000000000000000000009 /* Audridge.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E00000000000000000000001 /* Audridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F00000000000000000000002 /* Build configuration list for PBXNativeTarget "Audridge" */;
+			buildPhases = (
+				C00000000000000000000002 /* Sources */,
+				C00000000000000000000001 /* Frameworks */,
+				C00000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Audridge;
+			productName = Audridge;
+			productReference = B00000000000000000000009 /* Audridge.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+				LastSwiftUpdateCheck = 2600;
+				TargetAttributes = { E00000000000000000000001 = {CreatedOnToolsVersion = 26.0; }; };
+			};
+			buildConfigurationList = F00000000000000000000001 /* Build configuration list for PBXProject "Audridge" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = D00000000000000000000001;
+			productRefGroup = D00000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (E00000000000000000000001 /* Audridge */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C00000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000007 /* RemoteIdentity.p12 in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C00000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				A00000000000000000000001 /* TVLinkApp.swift in Sources */,
+				A00000000000000000000002 /* ContentView.swift in Sources */,
+				A00000000000000000000003 /* TVLinkModel.swift in Sources */,
+				A00000000000000000000004 /* AudioPlayer.swift in Sources */,
+				A00000000000000000000005 /* AudioRingBuffer.c in Sources */,
+				A00000000000000000000006 /* TVRemoteClient.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F10000000000000000000001 /* Debug project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_C_LANGUAGE_STANDARD = gnu17;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F10000000000000000000002 /* Release project */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_C_LANGUAGE_STANDARD = gnu17;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F10000000000000000000003 /* Debug Audridge */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TVLink/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.tvlink.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = TVLink/TVLink-Bridging-Header.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F10000000000000000000004 /* Release Audridge */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TVLink/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.tvlink.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = TVLink/TVLink-Bridging-Header.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F00000000000000000000001 /* Build configuration list for PBXProject "Audridge" */ = {isa = XCConfigurationList; buildConfigurations = (F10000000000000000000001 /* Debug project */, F10000000000000000000002 /* Release project */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F00000000000000000000002 /* Build configuration list for PBXNativeTarget "Audridge" */ = {isa = XCConfigurationList; buildConfigurations = (F10000000000000000000003 /* Debug Audridge */, F10000000000000000000004 /* Release Audridge */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = E00000000000000000000002 /* Project object */;
+}
