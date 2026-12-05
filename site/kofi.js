@@ -1,17 +1,18 @@
 // Ko-fi support button for Audridge's pages.
-// The button scrolls with the page (it is never fixed to the screen). On wide screens it
-// sits at the top right under the header; on phones it sits at the end of the page.
-// Its × hides it for good on this browser. Any element with data-kofi-open opens the
-// tip panel, so a footer link still works after the button is hidden.
+// The button is pinned to the bottom-right corner of the screen. Its × hides it on every
+// page for 6 hours. A page can load this script with data-no-close to drop the × and
+// always show the button (the landing page does). Any element with data-kofi-open opens
+// the tip panel, so a footer link still works after the button is hidden.
 (() => {
   const USER = "shadow_20";
-  const HIDDEN_KEY = "audridge.kofi";
-  const WIDE = matchMedia("(min-width: 1280px)");
+  const HIDDEN_KEY = "audridge.kofi.hiddenAt";
+  const HIDE_FOR_MS = 6 * 60 * 60 * 1000;
+  const NO_CLOSE = Boolean(document.currentScript && document.currentScript.hasAttribute("data-no-close"));
 
   const style = document.createElement("style");
   style.textContent = `
-    .kofi { position: relative; z-index: 30; display: flex; justify-content: center; align-items: center; gap: 6px; margin: 28px auto 12px; font: 700 .8rem/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-    .kofi.wide { position: absolute; right: 16px; margin: 0; }
+    .kofi { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 6px; font: 700 .8rem/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+    .kofi-space { height: 76px; }
     .kofi-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border: 0; border-radius: 999px; color: #0d0b14; background: linear-gradient(135deg, #8ec5ff 0%, #5fa8f5 50%, #c7e2ff 100%); box-shadow: 0 0 24px rgba(142, 197, 255, .35), 0 4px 16px rgba(0, 0, 0, .3); font: inherit; cursor: pointer; transition: transform .2s; }
     .kofi-btn:hover { transform: scale(1.02); }
     .kofi-btn:active { transform: scale(.98); }
@@ -74,7 +75,11 @@
   });
 
   let hidden = false;
-  try { hidden = localStorage.getItem(HIDDEN_KEY) === "hidden"; } catch {}
+  try {
+    const hiddenAt = Number(localStorage.getItem(HIDDEN_KEY));
+    hidden = !NO_CLOSE && hiddenAt > 0 && Date.now() - hiddenAt < HIDE_FOR_MS;
+    localStorage.removeItem("audridge.kofi");
+  } catch {}
   if (hidden) return;
 
   const box = document.createElement("div");
@@ -86,22 +91,18 @@
     </button>
     <button class="kofi-hide" type="button" aria-label="Hide the Ko-fi button" title="Hide">×</button>`;
   box.querySelector(".kofi-btn").addEventListener("click", (event) => openPanel(event.currentTarget));
-  box.querySelector(".kofi-hide").addEventListener("click", () => {
-    try { localStorage.setItem(HIDDEN_KEY, "hidden"); } catch {}
-    box.remove();
-  });
-
-  // On wide screens the box is absolutely positioned against the page, not the screen,
-  // so it scrolls away with the header. Elsewhere it sits in the flow before the footer.
-  const footer = document.querySelector("body > footer");
-  if (footer) footer.before(box); else document.body.append(box);
-  const header = document.querySelector("header");
-  function place() {
-    const wide = WIDE.matches && header;
-    box.classList.toggle("wide", Boolean(wide));
-    box.style.top = wide ? `${header.getBoundingClientRect().bottom + scrollY + 14}px` : "";
+  // Room at the end of the page, so the pinned button never covers the last content.
+  const space = document.createElement("div");
+  space.className = "kofi-space";
+  space.setAttribute("aria-hidden", "true");
+  if (NO_CLOSE) {
+    box.querySelector(".kofi-hide").remove();
+  } else {
+    box.querySelector(".kofi-hide").addEventListener("click", () => {
+      try { localStorage.setItem(HIDDEN_KEY, String(Date.now())); } catch {}
+      box.remove();
+      space.remove();
+    });
   }
-  place();
-  WIDE.addEventListener("change", place);
-  addEventListener("resize", place);
+  document.body.append(space, box);
 })();

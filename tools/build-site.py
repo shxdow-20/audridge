@@ -97,7 +97,7 @@ def build(name, out_name, edits):
         if count != 1:
             sys.exit(f"{name}: expected one match, found {count}: {old[:70]!r}")
         html = html.replace(old, new)
-    html = html.replace('<script src="/kofi.js" defer>', '<script src="kofi.js" defer>', 1)
+    html = html.replace('<script src="/kofi.js"', '<script src="kofi.js"', 1)
     if name != "index.html":
         html = html.replace("</head>", NAV_LISTEN_STYLE, 1)
     for leftover in ('src="/kofi.js"', 'href="/listen">', 'href="/audio">', 'href="/remote">', 'href="/guide', 'href="/Audridge.apk"'):
