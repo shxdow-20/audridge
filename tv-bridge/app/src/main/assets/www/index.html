@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05070c">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 fill=%22none%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230d0b14%22/%3E%3Cg transform=%22translate%281.6 1.2%29 scale%28.9%29%22%3E%3Cpath d=%22M8.4 21 11.3 11a5 5 0 0 1 9.4 0L23.6 21%22 stroke=%22%238ec5ff%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13.2 8.6a3.6 3.6 0 0 1 5.6 0%22 stroke=%22%23f3efe8%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Crect x=%223.4%22 y=%2219%22 width=%227.2%22 height=%2211%22 rx=%223.6%22 fill=%22%23f3efe8%22/%3E%3Crect x=%2221.4%22 y=%2219%22 width=%227.2%22 height=%2211%22 rx=%223.6%22 fill=%22%23f3efe8%22/%3E%3Crect x=%228.6%22 y=%2220.6%22 width=%222.4%22 height=%227.8%22 rx=%221.2%22 fill=%22%238ec5ff%22/%3E%3Crect x=%2221%22 y=%2220.6%22 width=%222.4%22 height=%227.8%22 rx=%221.2%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M11.4 16.2c1.3-1.7 2.3-1.7 3.2 0s1.9 1.7 2.8 0 2.2-1.7 3.2 0%22 stroke=%22%23f3efe8%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E">
   <title>Audridge — TV audio on your phone</title>
   <style>
     :root {
@@ -31,12 +32,18 @@
     main { position: relative; z-index: 2; }
     @media (prefers-reduced-motion: reduce) { .pointer-glow { transition: none; } }
     main { width: min(100%, 620px); margin: 0 auto; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 5px 1px 32px; }
     .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 1.02rem; font-weight: 800; letter-spacing: .01em; }
     .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #2f74e7; box-shadow: 0 8px 28px #286cda55; }
     .brand-mark svg { width: 20px; height: 20px; }
-    .local-chip { display: inline-flex; align-items: center; gap: 7px; color: #c4c8d0; border: 1px solid #2a2e34; background: #111316; border-radius: 999px; padding: 7px 11px; font-size: .76rem; }
-    .local-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #63a0ff; }
+    .site-header { position: relative; z-index: 2; width: min(100%, 1080px); margin: 0 auto 28px; padding: 5px 0 15px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #ffffff14; }
+    .site-header .brand { font-size: 1.02rem; font-weight: 850; }
+    .site-header .site-nav { order: 0; flex: 0 1 auto; display: flex; align-items: center; gap: clamp(12px, 1.5vw, 20px); overflow-x: auto; padding: 2px 0; white-space: nowrap; scrollbar-width: none; }
+    .site-header .site-nav::-webkit-scrollbar { display: none; }
+    .site-header .site-nav a { flex: 0 0 auto; color: #c2d1e6; text-decoration: none; font-size: .84rem; }
+    .site-header .site-nav a:hover { color: white; }
+    .site-header .install-apk { display: inline-flex; align-items: center; border: 1px solid #343941; border-radius: 10px; padding: 5px 10px; color: #c2d1e6; background: #141619; text-decoration: none; font-size: .84rem; }
+    body.audio-only [aria-label="TV remote"] { display: none !important; }
+    body.remote-only .hero, body.remote-only [aria-label="Connect to TV audio"], body.remote-only > main > .fineprint { display: none !important; }
     .hero { text-align: center; padding: 4px 8px 26px; }
     .eyebrow { color: var(--blue-light); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
     h1 { margin: 10px 0 11px; font-size: clamp(2.25rem, 9vw, 3.3rem); letter-spacing: -.045em; line-height: 1.03; }
@@ -152,6 +159,7 @@
     .toggle input { width: 18px; height: 18px; accent-color: var(--blue); }
     .fineprint { padding: 0 5px; color: #8295af; font-size: .78rem; line-height: 1.55; }
     [hidden] { display: none !important; }
+    @media (max-width: 760px) { .site-header .site-nav { order: 3; flex: 1 0 100%; } }
     @media (max-width: 390px) {
       body { padding-left: 13px; padding-right: 13px; }
       .card { padding: 16px; border-radius: 19px; }
@@ -164,20 +172,30 @@
       .meter { grid-template-columns: 1fr 1fr; }
       .metric:last-child { grid-column: 1 / -1; }
     }
+  
+    /* Brand mark: the Headphone A. */
+    .brand-mark { width: 32px !important; height: 32px !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; }
+    .brand-mark svg { width: 32px !important; height: 32px !important; }
+
+    /* Wordmark: the Headphone A stands in for the first letter of Audridge. */
+    .wordmark { display: inline-flex !important; align-items: center; gap: 0 !important; color: #ece8f6 !important; text-decoration: none; font: 850 1.45rem/1 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif !important; letter-spacing: -.035em; }
+    .wordmark .wm-a { width: 1.42em; height: 1.42em; margin-right: -.1em; translate: 0 -.1em; flex: none; }
+    .github-link { display: inline-flex; align-items: center; gap: .35em; }
+    .github-link svg { width: 1.05em; height: 1.05em; fill: currentColor; flex: none; }
   </style>
 </head>
 <body>
   <div class="pointer-glow" aria-hidden="true"></div>
+  <header class="site-header">
+      <a class="brand wordmark" href="/" aria-label="Audridge home" translate="no"><svg class="wm-a" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8.4 21 11.3 11a5 5 0 0 1 9.4 0L23.6 21" stroke="#8ec5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 8.6a3.6 3.6 0 0 1 5.6 0" stroke="#f3efe8" stroke-width="1.6" stroke-linecap="round"/><rect x="3.4" y="19" width="7.2" height="11" rx="3.6" fill="#f3efe8"/><rect x="21.4" y="19" width="7.2" height="11" rx="3.6" fill="#f3efe8"/><rect x="8.6" y="20.6" width="2.4" height="7.8" rx="1.2" fill="#8ec5ff"/><rect x="21" y="20.6" width="2.4" height="7.8" rx="1.2" fill="#8ec5ff"/><path d="M11.4 16.2c1.3-1.7 2.3-1.7 3.2 0s1.9 1.7 2.8 0 2.2-1.7 3.2 0" stroke="#f3efe8" stroke-width="2" stroke-linecap="round"/></svg><span aria-hidden="true">udridge</span></a>
+      <nav class="site-nav" aria-label="Audridge pages">
+        <a href="/listen">Audridge</a><a href="/audio">Audio only</a><a href="/remote">Remote only</a>
+        <a href="/guide#requirements">TV requirements</a><a href="/guide#faq">FAQ</a>
+        <a class="github-link" href="https://github.com/anshmehta-20/audridge" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.1 3.3 9.42 7.88 10.96.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.53-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.71 1.25 3.37.91.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.3 1.19-3.12-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.18 1.19a11.05 11.05 0 0 1 5.79 0c2.2-1.5 3.18-1.19 3.18-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.86 1.19 3.12 0 4.43-2.68 5.4-5.24 5.69.41.35.78 1.04.78 2.1v3.13c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>GitHub</a>
+        <a class="install-apk" href="/Audridge.apk" download>Install APK for TV</a>
+      </nav>
+  </header>
   <main>
-    <header class="topbar">
-      <a class="brand" href="/landing" aria-label="Audridge landing page">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg>
-        </span>
-        Audridge
-      </a>
-      <span class="local-chip">Private · local Wi-Fi</span>
-    </header>
 
     <section class="hero">
       <div class="eyebrow">Your TV, your headphones</div>
@@ -202,6 +220,11 @@
         <span class="normalize-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 14v-4m5 8V6m5 12V8m5 8v-8"/></svg></span>
         <span class="normalize-copy"><strong>Normalize audio</strong><small>Level out quieter and louder moments</small></span>
         <span id="normalizeState" class="normalize-state">Off</span>
+      </button>
+      <button id="spatialAudio" class="normalize-audio" type="button" aria-pressed="false" aria-label="Surround for headphones, off">
+        <span class="normalize-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg></span>
+        <span class="normalize-copy"><strong>Surround for headphones</strong><small>Places 5.1 channels around you</small></span>
+        <span id="spatialState" class="normalize-state">Off</span>
       </button>
       <div class="normalize-target">
         <div class="normalize-target-head"><strong>Approx. RMS target</strong><output id="normalizeTargetValue" for="normalizeTarget">−20 dBFS</output></div>
@@ -286,10 +309,23 @@
 
     <p class="fineprint">Keep your phone and TV on the same Wi-Fi. When the TV asks, allow audio capture. For screen-locked listening, start playback in your browser and leave this page open; closing the tab stops that phone's stream.</p>
     <p class="fineprint warn">Some TV apps block audio capture. If the connection works but the sound stays silent, the app may restrict capture.</p>
-    <p class="fineprint"><a href="/landing">Audridge setup and compatibility</a></p>
+    <p class="fineprint"><a href="/guide">Audridge setup and compatibility</a></p>
   </main>
 
   <script>
+    const defaultIntroText = document.querySelector(".hero .intro").textContent;
+    function modeForPath(pathname = location.pathname) {
+      const path = pathname.replace(/\/$/, "") || "/";
+      return path === "/audio" ? "audio" : path === "/remote" ? "remote" : "audridge";
+    }
+    let pageMode = modeForPath();
+    document.body.classList.toggle("audio-only", pageMode === "audio");
+    document.body.classList.toggle("remote-only", pageMode === "remote");
+    if (pageMode === "audio") {
+      document.title = "Audridge — Audio only";
+    } else if (pageMode === "remote") {
+      document.title = "Audridge — Remote only";
+    }
     const statusEl = document.querySelector("#status");
     const connectButton = document.querySelector("#connect");
     const startButton = document.querySelector("#start");
@@ -302,7 +338,10 @@
     const pairingEl = document.querySelector("#pairing");
     const pairCodeInput = document.querySelector("#pairCode");
     const remoteControls = document.querySelector("#remoteControls");
+    const remoteCard = document.querySelector('[aria-label="TV remote"]');
     const normalizeAudioButton = document.querySelector("#normalizeAudio");
+    const spatialAudioButton = document.querySelector("#spatialAudio");
+    const spatialStateEl = document.querySelector("#spatialState");
     const normalizeStateEl = document.querySelector("#normalizeState");
     const normalizeTargetSlider = document.querySelector("#normalizeTarget");
     const normalizeTargetValueEl = document.querySelector("#normalizeTargetValue");
@@ -314,13 +353,16 @@
     const FRAMES_PER_PACKET = 480;
     const BATCH_FRAMES = SAMPLE_RATE / 100;
     const MAX_AUDIO_CHANNELS = 6;
-    const STARTUP_BUFFER_SECONDS = 0.01;
+    const STARTUP_BUFFER_SECONDS = 0.03;
     const MAX_SCHEDULED_AUDIO_SECONDS = 0.08;
     let socket;
     let audioContext;
     let audioCompressor;
     let normalizerGain;
     let normalizeAudioEnabled = false;
+    let spatialAudioEnabled = readStoredFlag("audridge.spatial");
+    let spatialNodes = [];
+    let captureSilent = false;
     let normalizeTargetDbfs = Number(normalizeTargetSlider.value);
     let tvName = "";
     let nextPlayTime = 0;
@@ -329,6 +371,7 @@
     let serverProtocolVersion = 0;
     let canStart = false;
     let remoteConnected = false;
+    let remoteConnectPending = false;
     const remoteVolume = { level: null, maximum: null, muted: false };
     let packetCount = 0;
     let missingPackets = 0;
@@ -342,6 +385,14 @@
     let mediaSessionConfigured = false;
     let audioArrivalTimer;
 
+    function readStoredFlag(key) {
+      try { return localStorage.getItem(key) === "1"; } catch { return false; }
+    }
+
+    function storeFlag(key, value) {
+      try { localStorage.setItem(key, value ? "1" : "0"); } catch {}
+    }
+
     function status(message, kind = "") {
       statusEl.textContent = message;
       statusEl.className = `status ${kind}`;
@@ -350,6 +401,27 @@
     function remoteStatus(message, kind = "") {
       remoteStatusEl.textContent = message;
       remoteStatusEl.className = `remote-status ${kind}`;
+    }
+
+    function syncRemoteCardVisibility() {
+      remoteCard.hidden = pageMode === "audio" || (pageMode !== "remote" && !remoteConnected);
+    }
+
+    function setPageMode(pathname, push = true) {
+      const nextMode = modeForPath(pathname);
+      pageMode = nextMode;
+      document.body.classList.toggle("audio-only", nextMode === "audio");
+      document.body.classList.toggle("remote-only", nextMode === "remote");
+      document.title = nextMode === "audio" ? "Audridge — Audio only" : nextMode === "remote" ? "Audridge — Remote only" : "Audridge — TV audio on your phone";
+      document.querySelector(".hero .intro").textContent = nextMode === "audio"
+        ? "Send eligible TV sound to this phone and listen through your headphones."
+        : defaultIntroText;
+      syncRemoteCardVisibility();
+      if (push && location.pathname !== pathname) history.pushState({ mode: nextMode }, "", pathname);
+      if (nextMode === "remote") {
+        if (!socket || socket.readyState === WebSocket.CLOSED) connect();
+        else if (socket.readyState === WebSocket.OPEN && !remoteConnected && !remoteConnectPending) connectRemote();
+      }
     }
 
     function ensureAudioCompressor() {
@@ -366,17 +438,90 @@
       updateAudioOutputRoute();
     }
 
+    // Speaker azimuths in degrees for interleaved PCM order FL, FR, C, LFE, SL, SR
+    // (ITU-R BS.775 layout). LFE is not positional and is mixed in without panning.
+    const SPEAKER_AZIMUTHS = { 2: [-30, 30], 6: [-30, 30, 0, null, -110, 110] };
+
+    function disconnectSpatialNodes() {
+      for (const node of spatialNodes) {
+        try { node.disconnect(); } catch {}
+      }
+      spatialNodes = [];
+    }
+
+    // Renders each channel as a virtual speaker around the listener using the browser's
+    // HRTF panner, then mixes to stereo for headphones.
+    function buildSpatialChain(target) {
+      const splitter = audioContext.createChannelSplitter(audioChannels);
+      const bus = audioContext.createGain();
+      bus.gain.value = audioChannels === 6 ? 0.6 : 0.85;
+      bus.channelCount = 2;
+      bus.channelCountMode = "explicit";
+      bus.connect(target);
+      spatialNodes.push(splitter, bus);
+      SPEAKER_AZIMUTHS[audioChannels].forEach((azimuth, channel) => {
+        if (azimuth === null) {
+          const lfe = audioContext.createGain();
+          lfe.gain.value = 0.5;
+          splitter.connect(lfe, channel);
+          lfe.connect(bus);
+          spatialNodes.push(lfe);
+          return;
+        }
+        const panner = audioContext.createPanner();
+        panner.panningModel = "HRTF";
+        panner.distanceModel = "inverse";
+        panner.refDistance = 1;
+        const radians = azimuth * Math.PI / 180;
+        if (panner.positionX) {
+          panner.positionX.value = Math.sin(radians);
+          panner.positionY.value = 0;
+          panner.positionZ.value = -Math.cos(radians);
+        } else {
+          panner.setPosition(Math.sin(radians), 0, -Math.cos(radians));
+        }
+        splitter.connect(panner, channel);
+        panner.connect(bus);
+        spatialNodes.push(panner);
+      });
+      return splitter;
+    }
+
     function updateAudioOutputRoute() {
       if (!audioContext) return;
       const destination = audioContext.destination;
+      const maxChannels = destination.maxChannelCount || 2;
+      const multichannelOutput = audioChannels > 2 && maxChannels >= audioChannels && !spatialAudioEnabled;
       try {
-        destination.channelCount = Math.min(audioChannels, destination.maxChannelCount || 2);
+        destination.channelCount = multichannelOutput ? audioChannels : Math.min(2, maxChannels);
         destination.channelCountMode = "explicit";
         destination.channelInterpretation = "speakers";
       } catch {}
       if (!normalizerGain) return;
       normalizerGain.disconnect();
-      normalizerGain.connect(audioChannels > 2 ? destination : (audioCompressor || destination));
+      disconnectSpatialNodes();
+      const stereoTarget = audioCompressor || destination;
+      if (spatialAudioEnabled) {
+        normalizerGain.channelCount = audioChannels;
+        normalizerGain.channelCountMode = "explicit";
+        normalizerGain.channelInterpretation = "discrete";
+        normalizerGain.connect(buildSpatialChain(stereoTarget));
+      } else {
+        normalizerGain.channelCountMode = "max";
+        normalizerGain.channelInterpretation = "speakers";
+        // A phone with stereo output folds 5.1 down at the compressor input; true
+        // multichannel outputs get all six channels directly.
+        normalizerGain.connect(multichannelOutput ? destination : stereoTarget);
+      }
+    }
+
+    function setSpatialAudio(enabled) {
+      spatialAudioEnabled = enabled;
+      storeFlag("audridge.spatial", enabled);
+      updateAudioOutputRoute();
+      spatialAudioButton.setAttribute("aria-pressed", String(enabled));
+      spatialAudioButton.setAttribute("aria-label", `Surround for headphones, ${enabled ? "on" : "off"}`);
+      spatialStateEl.textContent = enabled ? "On" : "Off";
     }
 
     function setAudioChannels(channels) {
@@ -412,6 +557,7 @@
     }
 
     setNormalizeTarget(normalizeTargetSlider.value);
+    setSpatialAudio(spatialAudioEnabled);
 
     function resetStream() {
       clearTimeout(audioArrivalTimer);
@@ -427,6 +573,7 @@
       underrunCount = 0;
       expectedSequence = null;
       batchFrames = 0;
+      captureSilent = false;
       playStateEl.textContent = "Not started";
       soundStateEl.textContent = "Waiting";
       bufferStateEl.textContent = "Ready when you are";
@@ -452,6 +599,7 @@
       resetStream();
       remoteConnected = false;
       remoteControls.hidden = true;
+      syncRemoteCardVisibility();
       pairingEl.hidden = true;
       remoteConnectButton.disabled = true;
       remoteConnectButton.textContent = "Connect remote";
@@ -466,6 +614,7 @@
         connectButton.disabled = true;
         remoteConnectButton.disabled = false;
         remoteStatus("Direct audio connection established.");
+        if (pageMode === "remote") connectRemote();
       };
       socket.onmessage = (event) => {
         if (typeof event.data === "string") {
@@ -501,6 +650,8 @@
         remoteControls.hidden = true;
         pairingEl.hidden = true;
         remoteConnected = false;
+        remoteConnectPending = false;
+        syncRemoteCardVisibility();
         canStart = false;
         remoteStatus("Disconnected from the TV.");
         if (!statusEl.classList.contains("bad")) status("Disconnected from the TV.");
@@ -510,6 +661,8 @@
     function updateRemote(message) {
       const connected = Boolean(message.connected);
       remoteConnected = connected;
+      remoteConnectPending = false;
+      syncRemoteCardVisibility();
       remoteControls.hidden = !connected;
       pairingEl.hidden = !message.pairingNeeded;
       remoteConnectButton.disabled = false;
@@ -612,8 +765,28 @@
             soundStateEl.textContent = "Waiting";
             bufferStateEl.textContent = "Ready when you are";
           }
+        } else if (message.type === "notice") {
+          if (message.code === "capture_silent") {
+            captureSilent = true;
+            status(message.message || "The TV is playing audio, but the playing app blocks capture.", "bad");
+            soundStateEl.textContent = "Silent · app blocks capture";
+          } else if (message.code === "capture_resumed") {
+            captureSilent = false;
+            status("Audio is streaming. Keep playback open on the TV.", "good");
+          }
         } else if (message.type === "error") {
           status(message.message || "The TV could not start audio capture.", "bad");
+          if (message.code === "capture_interrupted") {
+            canStart = true;
+            stopScheduledAudio();
+            expectedSequence = null;
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            playStateEl.textContent = "Interrupted";
+            soundStateEl.textContent = "Capture stopped";
+            bufferStateEl.textContent = "Tap Start listening to retry";
+            if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+          }
         }
       } catch {
         status("Could not read a message from the TV.", "bad");
@@ -626,7 +799,6 @@
         configureBackgroundPlayback();
         if (!audioContext) audioContext = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" });
         ensureAudioCompressor();
-        setAudioChannels(2);
         await audioContext.resume();
         stopScheduledAudio();
         nextPlayTime = audioContext.currentTime + STARTUP_BUFFER_SECONDS;
@@ -716,8 +888,9 @@
       const current = performance.now();
       if (current - lastUiUpdate > 500) {
         playStateEl.textContent = "Playing";
-        const formatLabel = audioChannels === 6 ? "5.1 surround · PCM" : "Stereo · PCM";
-        if (missingPackets === 0 && underrunCount === 0) soundStateEl.textContent = formatLabel;
+        const formatLabel = (audioChannels === 6 ? "5.1 surround · PCM" : "Stereo · PCM") + (spatialAudioEnabled ? " · headphone surround" : "");
+        if (captureSilent) soundStateEl.textContent = "Silent · app blocks capture";
+        else if (missingPackets === 0 && underrunCount === 0) soundStateEl.textContent = formatLabel;
         else if (missingPackets <= 3 && underrunCount <= 2) soundStateEl.textContent = `${formatLabel} · a few gaps`;
         else soundStateEl.textContent = `${formatLabel} · frequent gaps`;
         const queuedMs = Math.max(0, (nextPlayTime - audioContext.currentTime) * 1000);
@@ -797,10 +970,13 @@
       if (remoteConnected) {
         sendRemote({ type: "remote_disconnect" });
         remoteConnected = false;
+        remoteConnectPending = false;
+        syncRemoteCardVisibility();
         remoteControls.hidden = true;
         remoteConnectButton.textContent = "Connect remote";
         remoteStatus("Remote disconnected.");
       } else {
+        remoteConnectPending = true;
         sendRemote({ type: "remote_connect" });
         remoteStatus("Connecting to the TV remote…");
       }
@@ -840,6 +1016,7 @@
 
     document.querySelectorAll(".remote-key").forEach(setupKey);
     normalizeAudioButton.addEventListener("click", () => setAudioNormalization(!normalizeAudioEnabled));
+    spatialAudioButton.addEventListener("click", () => setSpatialAudio(!spatialAudioEnabled));
     normalizeTargetSlider.addEventListener("input", () => setNormalizeTarget(normalizeTargetSlider.value));
     function setupTouchTrail(pad) {
       const canvas = pad.querySelector(".touch-trail");
@@ -990,6 +1167,13 @@
     startButton.addEventListener("click", startAudio);
     stopButton.addEventListener("click", stopAudio);
     remoteConnectButton.addEventListener("click", connectRemote);
+    document.querySelectorAll('.site-nav a[href="/listen"], .site-nav a[href="/audio"], .site-nav a[href="/remote"]').forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        setPageMode(new URL(link.href, location.href).pathname);
+      });
+    });
+    window.addEventListener("popstate", () => setPageMode(location.pathname, false));
     document.querySelector("#pair").addEventListener("click", () => {
       sendRemote({ type: "remote_pair_code", code: pairCodeInput.value.trim().toUpperCase() });
       pairCodeInput.value = "";
@@ -1032,6 +1216,8 @@
       document.querySelector("#appLaunchStatus").textContent = `Opening ${button.dataset.appName} on your TV…`;
     }));
     autoMuteInput.addEventListener("change", () => sendRemote({ type: "remote_auto_mute", enabled: autoMuteInput.checked }));
+    syncRemoteCardVisibility();
+    if (pageMode === "remote") connect();
     tvName = "Audridge";
   </script>
   <script>

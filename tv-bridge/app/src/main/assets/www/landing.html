@@ -3,347 +3,393 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05070c">
-  <meta name="description" content="Listen to eligible Android TV audio through wired or Bluetooth headphones connected to your phone. Audridge works in your browser over local Wi-Fi.">
-  <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Audridge — Android TV audio in your headphones">
-  <meta property="og:description" content="Send capturable Android TV sound to your phone browser and listen with the headphones you already use.">
-  <meta name="twitter:card" content="summary">
-  <title>Listen to Android TV with Phone Headphones | Audridge</title>
+  <meta name="theme-color" content="#0d0b14">
+  <meta name="description" content="Watch your Android TV on the big screen and listen through wired earphones plugged into your phone. Nobody wakes up, and there's no Bluetooth pairing with the TV.">
+  <meta property="og:title" content="Audridge: big screen, silent room">
+  <meta property="og:description" content="Plug wired earphones into your phone and hear your Android TV. Nobody else hears a thing.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 fill=%22none%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230d0b14%22/%3E%3Cg transform=%22translate%281.6 1.2%29 scale%28.9%29%22%3E%3Cpath d=%22M8.4 21 11.3 11a5 5 0 0 1 9.4 0L23.6 21%22 stroke=%22%238ec5ff%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M13.2 8.6a3.6 3.6 0 0 1 5.6 0%22 stroke=%22%23f3efe8%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Crect x=%223.4%22 y=%2219%22 width=%227.2%22 height=%2211%22 rx=%223.6%22 fill=%22%23f3efe8%22/%3E%3Crect x=%2221.4%22 y=%2219%22 width=%227.2%22 height=%2211%22 rx=%223.6%22 fill=%22%23f3efe8%22/%3E%3Crect x=%228.6%22 y=%2220.6%22 width=%222.4%22 height=%227.8%22 rx=%221.2%22 fill=%22%238ec5ff%22/%3E%3Crect x=%2221%22 y=%2220.6%22 width=%222.4%22 height=%227.8%22 rx=%221.2%22 fill=%22%238ec5ff%22/%3E%3Cpath d=%22M11.4 16.2c1.3-1.7 2.3-1.7 3.2 0s1.9 1.7 2.8 0 2.2-1.7 3.2 0%22 stroke=%22%23f3efe8%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E">
+  <title>Audridge: watch the big screen, listen on wired earphones</title>
   <style>
     :root {
       color-scheme: dark;
-      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #05070c;
-      color: #f4f7fc;
-      --blue: #4d8dff;
-      --blue-bright: #8eb8ff;
-      --muted: #a6b5cb;
-      --panel: #0c1420;
-      --line: #1a2a42;
+      --room: #0d0b14;
+      --wall: #060509;
+      --screen: #8ec5ff;
+      --cord: #f3efe8;
+      --lamp: #ffb46b;
+      --ink: #ece8f6;
+      --muted: #a8a3b8;
+      --round: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 17px/1.6 var(--sans);
+      color: var(--ink);
+      background: var(--wall);
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; background: radial-gradient(ellipse at 50% -20%, #10203b 0%, #080e19 43%, #05070c 80%); }
-    .pointer-glow { position: fixed; z-index: 3; left: 0; top: 0; width: min(280px, 68vw); aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate3d(var(--pointer-x, -1000px), var(--pointer-y, -1000px), 0) translate(-50%, -50%); background: radial-gradient(circle, #347dff50 0%, #286fe928 30%, transparent 69%); filter: blur(12px); transition: opacity .22s ease; }
-    body.has-pointer-glow .pointer-glow { opacity: 1; }
-    @media (hover: none), (pointer: coarse) { .pointer-glow { display: none; } }
-    a { color: var(--blue-bright); }
-    .wrap { position: relative; z-index: 2; width: min(100% - 36px, 1080px); margin: 0 auto; }
-    .topbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #ffffff12; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; color: white; text-decoration: none; font-weight: 850; font-size: 1.1rem; letter-spacing: .01em; }
-    .brand-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: #2f74e7; box-shadow: 0 8px 24px #286cda55; }
-    .brand-icon svg { width: 20px; height: 20px; }
-    nav { display: flex; align-items: center; gap: 24px; font-size: .9rem; }
-    nav a { color: #c2d1e6; text-decoration: none; }
-    nav a:hover { color: white; }
-    nav .nav-cta { padding: 9px 15px; border: 1px solid #4779c2; border-radius: 999px; background: #173766; color: #f4f7fc; }
-    .hero { padding: 70px 0 58px; display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 54px; }
-    .eyebrow { color: var(--blue-bright); font-size: .75rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
-    h1 { margin: 14px 0 18px; max-width: 670px; font-size: clamp(2.6rem, 6vw, 4.65rem); line-height: 1.02; letter-spacing: -.055em; }
-    .hero-copy { color: #bdcbe0; max-width: 600px; font-size: 1.12rem; }
-    .hero-copy strong { color: white; font-weight: 700; }
-    .buttons { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 25px; }
-    .button { min-height: 49px; display: inline-flex; align-items: center; justify-content: center; padding: 0 19px; border-radius: 13px; text-decoration: none; font-weight: 780; }
-    .button.primary { color: white; background: linear-gradient(135deg, #4c8dff, #2f6fe0); box-shadow: 0 9px 25px #2d6fdf3b; }
-    .button.secondary { color: #e7f0fe; border: 1px solid #395473; background: #14263d; }
-    .fine { margin: 14px 0 0; color: #91a4c0; font-size: .84rem; }
-    .device-card { border: 1px solid #29466b; border-radius: 24px; background: linear-gradient(155deg, #142945, #0d1a2d); padding: 24px; box-shadow: 0 22px 65px #0005; }
-    .device-top { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding-bottom: 18px; border-bottom: 1px solid #ffffff12; }
-    .device-name { display: flex; align-items: center; gap: 11px; font-weight: 750; }
-    .tv-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: #1b3c68; color: var(--blue-bright); font-size: 1.25rem; }
-    .ready { color: #a7caff; border: 1px solid #315888; border-radius: 999px; padding: 5px 9px; font-size: .73rem; white-space: nowrap; }
-    .device-body { padding: 22px 0 10px; }
-    .device-body h2 { margin: 0 0 7px; font-size: 1.25rem; }
-    .device-body p { margin: 0; color: var(--muted); font-size: .9rem; }
-    .sound-line { display: flex; align-items: center; gap: 8px; margin-top: 20px; color: #a8c9ff; font-size: .86rem; }
-    .sound-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 12px var(--blue); }
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-    .pill { color: #bed0e7; border: 1px solid #304967; background: #0b192b; padding: 6px 10px; border-radius: 999px; font-size: .78rem; }
-    .section { padding: 54px 0; border-top: 1px solid #ffffff12; }
-    .section-head { max-width: 710px; margin-bottom: 26px; }
-    .section h2 { margin: 0 0 9px; font-size: clamp(1.75rem, 4.5vw, 2.5rem); line-height: 1.12; letter-spacing: -.035em; }
-    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
-    .step-card, .info-card { border: 1px solid var(--line); border-radius: 18px; background: #0b111bd9; padding: 20px; }
-    .step-number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #1a3d6c; color: #cfe0ff; font-weight: 800; font-size: .82rem; }
-    .step-card h3, .info-card h3 { margin: 15px 0 6px; font-size: 1.08rem; }
-    .step-card p, .info-card p { margin: 0; color: var(--muted); font-size: .91rem; }
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .highlight { border-color: #29466c; background: linear-gradient(145deg, #0e2038, #090f19); }
-    .highlight p { color: #c1d0e4; }
-    .compare { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: #0e1c2f; }
-    .compare table { width: 100%; border-collapse: collapse; text-align: left; }
-    .compare th, .compare td { vertical-align: top; padding: 14px 16px; border-bottom: 1px solid #ffffff12; }
-    .compare th { color: #bdd1ee; font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; background: #14253b; }
-    .compare td { color: #c0cde0; font-size: .88rem; }
-    .compare td:first-child { color: white; font-weight: 750; min-width: 155px; }
-    .compare tr:last-child td { border-bottom: 0; }
-    .compare a { color: #9fc2ff; }
-    .compat-note { border-left: 3px solid var(--blue); padding: 14px 16px; background: #102541; border-radius: 0 14px 14px 0; color: #c2d1e6; }
-    .compat-note strong { color: white; }
-    .faq { display: grid; gap: 10px; }
-    details { border: 1px solid var(--line); border-radius: 15px; background: #0b111b; padding: 15px 17px; }
-    summary { cursor: pointer; font-weight: 720; }
-    details p { margin: 10px 0 0; color: var(--muted); font-size: .93rem; }
-    .bottom-cta { margin: 25px 0 64px; padding: 30px; border: 1px solid #29466c; border-radius: 22px; text-align: center; background: linear-gradient(140deg, #10203a, #090f19); }
-    .bottom-cta h2 { margin: 0 0 7px; font-size: 1.7rem; }
-    .bottom-cta p { margin: 0; color: #bdcbe0; }
-    .bottom-cta .buttons { justify-content: center; }
-    footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 22px 0 max(26px, env(safe-area-inset-bottom)); color: #8296b2; border-top: 1px solid #ffffff12; font-size: .82rem; }
-    footer a { color: #a9bfdc; }
+    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    a, .btn { touch-action: manipulation; }
+    h2 { text-wrap: balance; }
+    [id] { scroll-margin-top: 24px; }
+    .skip { position: absolute; z-index: 20; left: 16px; top: -60px; padding: 10px 16px; border-radius: 10px; background: var(--screen); color: #10203a; font-weight: 700; text-decoration: none; }
+    .skip:focus-visible { top: 12px; }
+    body { margin: 0; overflow-x: hidden; background: linear-gradient(180deg, var(--room) 0, var(--wall) 900px) var(--wall); }
+    a { color: var(--screen); }
+    :focus-visible { outline: 3px solid var(--screen); outline-offset: 3px; border-radius: 6px; }
+    .col { width: min(100% - 40px - env(safe-area-inset-left) - env(safe-area-inset-right), 1040px); margin: 0 auto; }
+
+    /* Top bar */
+    .bar { position: absolute; z-index: 10; inset: 0 0 auto; }
+    .bar .col { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+    .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 800 1.15rem var(--round); }
+    .logo svg { width: 30px; height: 30px; }
+    .bar nav { display: flex; gap: 26px; align-items: center; font-size: .95rem; }
+    .bar nav a { color: var(--muted); text-decoration: none; }
+    .bar nav a:hover { color: var(--ink); }
+
+    /* Hero: the room at night */
+    .room { position: relative; min-height: 100svh; display: grid; align-content: center; padding: 108px 0 170px; overflow: hidden; isolation: isolate; }
+    .room::after { content: ""; position: absolute; z-index: 5; inset: auto 0 0; height: 90px; background: linear-gradient(180deg, transparent, var(--wall)); pointer-events: none; }
+    .tvlight { position: absolute; z-index: -2; left: 50%; top: 40%; width: 130vmax; height: 90vmax; translate: -50% -50%; background: radial-gradient(closest-side, #8ec5ff30, #8ec5ff10 45%, transparent 75%); }
+    .lamp { position: absolute; z-index: -1; left: max(2vw, 10px); bottom: 12%; width: 110px; height: 62vh; }
+    .lamp .shade { position: absolute; top: 0; left: 18px; width: 74px; height: 56px; background: #2a2533; clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+    .lamp .pool { position: absolute; top: 40px; left: -120px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(closest-side, #ffb46b2e, transparent); }
+    .lamp .pole { position: absolute; top: 56px; left: 54px; width: 3px; bottom: 0; background: #1d1a24; }
+    .sofa { position: absolute; z-index: 3; left: 50%; bottom: -70px; width: min(1100px, 120vw); height: 190px; translate: -50% 0; pointer-events: none; }
+    .sofa .back { position: absolute; inset: 0 8% 40px; border-radius: 90px 90px 0 0; background: #121019; box-shadow: inset 0 18px 30px #8ec5ff0d; }
+    .sofa .arm { position: absolute; bottom: 0; width: 15%; height: 150px; border-radius: 60px 60px 0 0; background: #0e0c15; }
+    .sofa .arm.l { left: 0; } .sofa .arm.r { right: 0; }
+    .listener { position: absolute; left: 50%; bottom: 128px; width: 110px; translate: -50% 0; }
+
+    .tv { position: relative; z-index: 2; width: min(92vw, 860px, max(320px, (100svh - 420px) * 1.6)); margin: 0 auto; }
+    .bezel { position: relative; aspect-ratio: 16 / 9; padding: 12px; border-radius: 18px; background: #000; box-shadow: 0 0 0 1px #ffffff16, 0 50px 120px -20px #8ec5ff38; }
+    .picture { position: relative; height: 100%; border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, #0f2547 0%, #224a7f 48%, #f3a36b 78%, #f6c58b 100%); }
+    .picture .moon { position: absolute; right: 18%; top: 14%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: #fff5df; box-shadow: 0 0 60px #fff5df88; }
+    .picture .far, .picture .near { position: absolute; left: -2%; right: -2%; bottom: 0; }
+    .picture .far { height: 46%; background: #2b3c6b; clip-path: polygon(0 55%, 9% 40%, 9% 22%, 14% 22%, 14% 44%, 22% 36%, 30% 50%, 34% 12%, 38% 12%, 38% 46%, 47% 30%, 58% 52%, 64% 26%, 68% 26%, 68% 48%, 78% 34%, 88% 50%, 92% 20%, 96% 20%, 96% 52%, 100% 48%, 100% 100%, 0 100%); }
+    .picture .near { height: 30%; background: #141a33; clip-path: polygon(0 40%, 12% 58%, 26% 30%, 40% 60%, 55% 34%, 72% 64%, 86% 38%, 100% 56%, 100% 100%, 0 100%); }
+    .hud { position: absolute; right: 3.5%; top: 6%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #0b0a16b8; font: 700 .82rem var(--round); color: #fff; }
+    .hud svg { width: 18px; height: 18px; }
+    .hud .lvl { width: 90px; height: 5px; border-radius: 3px; background: #ffffff33; }
+    .caption { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; width: max-content; max-width: 90%; padding: 4px 12px; background: #000c; color: #fff; font: 600 clamp(.75rem, 2vw, 1.1rem)/1.4 var(--sans); text-align: center; }
+    .stand { width: 22%; height: 18px; margin: 0 auto; background: #18161f; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+
+    .headline { position: relative; z-index: 4; text-align: center; margin-top: 46px; }
+    h1 { margin: 0 auto; max-width: 15ch; font: 800 clamp(2.5rem, 6.4vw, 4.8rem)/1.02 var(--round); letter-spacing: -.03em; text-wrap: balance; }
+    .lede { margin: 20px auto 0; max-width: 34em; color: var(--muted); font-size: 1.12rem; text-wrap: pretty; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; font: 700 1rem var(--round); text-decoration: none; transition: background .15s, transform .15s; }
+    .btn svg { width: 20px; height: 20px; }
+    .btn.main { color: #10203a; background: var(--screen); }
+    .btn.main:hover { background: #b3d8ff; transform: translateY(-1px); }
+    .btn.quiet { color: var(--ink); box-shadow: inset 0 0 0 1.5px #ffffff30; }
+    .btn.quiet:hover { box-shadow: inset 0 0 0 1.5px #ffffff66; }
+
+    /* Why: two plain reasons, set large */
+    .why { padding: 120px 0 40px; }
+    .why .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+    .why h2 { margin: 0 0 10px; font: 800 clamp(1.5rem, 3vw, 2.1rem)/1.12 var(--round); letter-spacing: -.02em; }
+    .why p { margin: 0; color: var(--muted); max-width: 28em; }
+    .why svg { width: 44px; height: 44px; margin-bottom: 16px; }
+
+    /* The bridge: a line of light drawn by scrolling, from the TV to your earphones */
+    .journey { position: relative; padding: 60px 0 40px; }
+    .wire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .wire path { fill: none; stroke-width: 3; stroke-linecap: round; }
+    .wire .track { stroke: #ffffff14; }
+    .wire .lit { stroke: var(--screen); filter: drop-shadow(0 0 6px #8ec5ffaa); }
+    .stop { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 50vh; }
+    .stop .text { max-width: 25em; }
+    .stop.left .text { grid-column: 1; justify-self: end; padding-right: 64px; text-align: right; }
+    .stop.right .text { grid-column: 2; padding-left: 64px; }
+    .knot { position: absolute; z-index: 1; left: 50%; top: 50%; width: 18px; height: 18px; translate: -50% -50%; border-radius: 50%; background: var(--wall); box-shadow: 0 0 0 3px #ffffff24; transition: box-shadow .3s, background .3s; }
+    .knot.on { background: var(--screen); box-shadow: 0 0 0 6px #8ec5ff33, 0 0 24px #8ec5ff; }
+    .stop h2 { margin: 0 0 8px; font: 800 clamp(1.6rem, 3.4vw, 2.3rem)/1.1 var(--round); letter-spacing: -.02em; }
+    .stop p, .arrive p { margin: 0; color: var(--muted); }
+    .n { display: block; margin-bottom: 6px; color: var(--screen); font: 800 1rem var(--round); }
+
+    /* The name, assembled by the same scroll */
+    .name { position: relative; padding: 14vh 0; text-align: center; }
+    .name .knot { top: 0; }
+    .word { position: relative; z-index: 1; display: inline-flex; align-items: baseline; margin: 0; padding: 0 .15em; font: 900 clamp(3rem, 11vw, 8.5rem)/1 var(--round); letter-spacing: -.04em; white-space: nowrap; background: var(--wall); }
+    .word .gone { display: inline-block; overflow: hidden; color: var(--screen); opacity: calc(1 - var(--m, 0)); max-width: calc((1 - var(--m, 0)) * 1.6em); }
+    .word .plus { display: inline-block; overflow: hidden; color: var(--muted); font-weight: 400; opacity: calc(1 - var(--m, 0)); max-width: calc((1 - var(--m, 0)) * 1.2em); }
+    .name p { position: relative; z-index: 1; max-width: 30em; margin: 26px auto 0; padding: 4px 8px; color: var(--muted); font-size: 1.08rem; background: var(--wall); }
+    .name strong { color: var(--ink); }
+
+    /* Arrival: phone with wired earphones */
+    .arrive { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 60px 0 230px; }
+    .arrive .knot { top: 0; }
+    .handset { position: relative; justify-self: end; width: 220px; margin-right: 64px; }
+    .phone { position: relative; z-index: 1; aspect-ratio: 9 / 19; padding: 10px; border-radius: 36px; background: #000; box-shadow: 0 0 0 1.5px #ffffff1f, 0 40px 80px -20px #000; }
+    .phone .glass { height: 100%; border-radius: 27px; padding: 44px 16px 16px; background: linear-gradient(180deg, #17151f, #0d0c12); display: flex; flex-direction: column; gap: 12px; font: 700 .8rem var(--round); }
+    .phone .dim { color: var(--muted); font-weight: 600; }
+    .phone .big { font-size: 1.15rem; color: var(--ink); }
+    .phone .meter { display: flex; align-items: center; gap: 3px; height: 70px; }
+    .phone .meter i { flex: 1; border-radius: 3px; background: var(--screen); height: var(--h); }
+    .phone .play { margin-top: auto; display: grid; place-items: center; height: 44px; border-radius: 999px; background: var(--screen); color: #10203a; }
+    .earphones { position: absolute; left: 50%; top: 99%; width: 260px; translate: -46% 0; overflow: visible; }
+    .earphones path { fill: none; stroke: var(--cord); stroke-width: 3.5; stroke-linecap: round; }
+    .arrive .text { padding-left: 64px; }
+    .arrive h2 { margin: 0 0 10px; font: 800 clamp(1.8rem, 4vw, 2.8rem)/1.08 var(--round); letter-spacing: -.02em; max-width: 12ch; }
+    .arrive p { max-width: 25em; }
+
+    /* Supporting detail: quiet, left aligned */
+    .more { padding: 80px 0 40px; }
+    .more > h2 { margin: 0 0 26px; font: 800 1.7rem var(--round); }
+    .more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 56px; margin: 0; }
+    .more dt { font: 800 1.08rem var(--round); margin-bottom: 4px; }
+    .more dd { margin: 0; color: var(--muted); }
+    .honest { margin: 64px 0 0; padding: 22px 26px; border-radius: 20px; background: #ffffff0a; box-shadow: inset 0 0 0 1px #ffffff10; color: var(--muted); max-width: 46em; }
+    .honest strong { color: var(--lamp); }
+
+    .last { padding: 120px 0 90px; text-align: center; }
+    .last h2 { margin: 0 auto; max-width: 16ch; font: 800 clamp(2rem, 5vw, 3.4rem)/1.05 var(--round); letter-spacing: -.03em; text-wrap: balance; }
+    footer { padding: 26px 0 40px; color: #77728a; font-size: .9rem; }
+    footer .col { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    footer a { color: var(--muted); text-decoration: none; margin-left: 20px; }
+    footer a:hover { color: var(--ink); }
+
     @media (max-width: 760px) {
-      .wrap { width: min(100% - 28px, 640px); }
-      .topbar { min-height: 66px; }
-      nav { gap: 12px; font-size: .82rem; }
-      nav a:not(.nav-cta) { display: none; }
-      .hero { grid-template-columns: 1fr; gap: 28px; padding: 48px 0 38px; }
-      h1 { font-size: clamp(2.55rem, 12vw, 3.8rem); }
-      .device-card { max-width: 510px; }
-      .section { padding: 40px 0; }
-      .steps, .split { grid-template-columns: 1fr; }
-      .compare { overflow-x: auto; }
-      .compare table { min-width: 650px; }
+      .bar nav a.hide { display: none; }
+      .lamp { display: none; }
+      .hud .lvl { width: 46px; }
+      .why { padding-top: 90px; }
+      .why .pair { grid-template-columns: 1fr; gap: 40px; }
+      .stop, .arrive { grid-template-columns: 1fr; min-height: 0; padding: 56px 0; }
+      .stop.left .text, .stop.right .text, .arrive .text { grid-column: 1; justify-self: start; text-align: left; padding: 0 0 0 46px; }
+      .knot { left: 9px; }
+      .stop .knot { top: 66px; }
+      .name { text-align: left; padding: 60px 0 60px 38px; }
+      .name p { margin-left: 0; }
+      .word { font-size: clamp(1.9rem, 9.4vw, 2.5rem); }
+      .handset { order: 2; justify-self: start; width: 180px; margin: 40px 0 150px 46px; }
+      .more dl { grid-template-columns: 1fr; }
+      footer a { margin: 0 18px 0 0; }
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition-duration: .01ms !important; } }
-    /* GrabMP4-inspired: quiet black grid, centered message, and one clear launch panel. */
-    body { background: #070809; }
-    body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(to bottom, #000 0%, #0008 60%, transparent 100%); }
-    .topbar { min-height: 68px; border-color: #ffffff14; }
-    nav { gap: 21px; }
-    nav .nav-cta { color: #fff; background: #2f74e7; border-color: #4e8fff; }
-    .hero { display: block; max-width: 930px; padding: 54px 0 52px; text-align: center; }
-    .hero > div:not(.launch-links) { display: flex; flex-direction: column; align-items: center; }
-    .eyebrow { color: #b8ceef; }
-    .hero > div > .eyebrow { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid #292b30; border-radius: 999px; background: #161719; letter-spacing: .12em; }
-    h1 { max-width: 900px; margin: 18px auto 14px; font-size: clamp(2.45rem, 5.1vw, 3.75rem); line-height: 1.07; letter-spacing: -.045em; }
-    .hero-copy { max-width: 700px; margin: 0 auto; color: #a7a8ad; font-size: 1.05rem; line-height: 1.65; }
-    .hero-copy strong { color: #f3f4f6; }
-    .hero .fine { margin-top: 9px; color: #85878d; font-size: .9rem; }
-    .search-panel { width: min(100%, 740px); margin: 30px auto 0; padding: 20px 22px 16px; border: 1px solid #2a2b2d; border-radius: 14px; background: #111214; box-shadow: 0 20px 60px #0008; text-align: left; }
-    .search-panel label { display: block; margin: 0 0 8px 2px; color: #b8bac0; font-size: .8rem; font-weight: 650; }
-    .search-row { display: flex; gap: 10px; }
-    .search-row input { width: 100%; min-width: 0; min-height: 57px; padding: 0 16px; border: 1px solid #303236; border-radius: 10px; background: #191a1c; color: #f6f7fa; font: inherit; font-size: 1rem; }
-    .search-row input::placeholder { color: #73767d; }
-    .search-row input:focus { outline: 2px solid #4d8dff80; border-color: var(--blue); }
-    .search-row .button { flex: 0 0 auto; min-width: 130px; min-height: 57px; border: 0; border-radius: 10px; }
-    .search-row .button.primary { background: linear-gradient(135deg, #4c8dff, #2f6fe0); }
-    .panel-note { display: flex; align-items: center; gap: 8px; margin: 11px 2px 0; color: #888b91; font-size: .8rem; }
-    .panel-note::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px #4d8dff88; }
-    .launch-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; margin: 18px 0 0; font-size: .91rem; }
-    .launch-links a { color: #9fc2ff; text-decoration: none; }
-    .launch-links a:hover { color: white; text-decoration: underline; }
-    .section { border-color: #ffffff14; }
-    .step-card, .info-card, details { border-color: #27292d; background: #101113; border-radius: 14px; }
-    .highlight { border-color: #315888; background: linear-gradient(145deg, #101a29, #0b0d10); }
-    .compare { border-color: #2a2c30; background: #0f1012; border-radius: 14px; }
-    .compare th { background: #17191c; color: #c6d8f4; }
-    .compat-note { background: #111923; color: #c2d1e6; }
-    .bottom-cta { border-color: #315888; background: linear-gradient(140deg, #111b2b, #0b0d10); border-radius: 14px; }
-    footer { border-color: #ffffff14; }
-    @media (max-width: 760px) {
-      .hero { padding: 48px 0 40px; }
-      h1 { max-width: 680px; font-size: clamp(2.35rem, 10vw, 3.35rem); }
-      .search-panel { margin-top: 24px; padding: 16px; }
-    }
-    @media (max-width: 500px) {
-      .topbar { gap: 10px; }
-      .brand { font-size: 1rem; }
-      nav { gap: 0; }
-      .search-row { flex-direction: column; }
-      .search-row .button { width: 100%; }
-      .launch-links { gap: 14px; font-size: .84rem; }
-    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .knot { transition: none; } }
+  
+    /* Wordmark: the Headphone A stands in for the first letter of Audridge. */
+    .wordmark { display: inline-flex !important; align-items: center; gap: 0 !important; color: #ece8f6 !important; text-decoration: none; font: 850 1.45rem/1 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif !important; letter-spacing: -.035em; }
+    .wordmark .wm-a { width: 1.42em; height: 1.42em; margin-right: -.1em; translate: 0 -.1em; flex: none; }
   </style>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Audridge",
-    "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Android TV 10 or later; modern mobile browsers",
-    "description": "Audridge streams Android TV audio that allows playback capture to a phone browser over local Wi-Fi, so listeners can use headphones connected to the phone.",
-    "featureList": ["Browser-based phone receiver", "Direct TV-to-phone Wi-Fi audio", "Multiple phone receivers", "No Mac relay"]
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {"@type":"Question","name":"Can I listen to Android TV through headphones connected to my phone?","acceptedAnswer":{"@type":"Answer","text":"Yes, for TV audio that Android allows Audridge to capture. Install Audridge on the Android TV, connect the TV and phone to the same local Wi-Fi, start the bridge and scan the QR code with the phone browser. Plug wired headphones into the phone or connect Bluetooth headphones to it."}},
-      {"@type":"Question","name":"Do I need to install an app on my phone?","acceptedAnswer":{"@type":"Answer","text":"No phone app is required. The receiver runs in a mobile browser, and you can add the web app to your phone's home screen for a shortcut. Audridge must be installed on the Android TV because Android requires a TV-side app to request audio capture permission."}},
-      {"@type":"Question","name":"Does Audridge work with every TV app, including Netflix?","acceptedAnswer":{"@type":"Answer","text":"No. Each playback app controls whether Android can capture its audio. In Audridge's BRAVIA test, YouTube audio was captured and Netflix audio was silent. Audridge does not bypass these restrictions."}},
-      {"@type":"Question","name":"Does Audridge capture my screen or video too?","acceptedAnswer":{"@type":"Answer","text":"No. Audridge captures and sends eligible TV audio only. Android may show a system permission prompt for playback capture, but Audridge does not capture or transmit screen images or video."}},
-      {"@type":"Question","name":"Does Audridge support Dolby 5.1?","acceptedAnswer":{"@type":"Answer","text":"Audridge can carry six-channel PCM when the TV's Android playback-capture route exposes it and the source app allows capture. It does not send a Dolby Digital Plus or Atmos bitstream. Phone headphone routes are commonly stereo, so six-channel audio may be downmixed for headphones."}},
-      {"@type":"Question","name":"Does Audridge include a TV remote?","acceptedAnswer":{"@type":"Answer","text":"Yes. The TV app hosts the browser remote on the local network. Pair it once with the Android TV Remote service on the TV, then use navigation, volume, app launch, text entry, and touchpad gestures from your phone browser."}},
-      {"@type":"Question","name":"Can more than one phone listen at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Audridge's TV bridge supports multiple browser receivers on the same local network, with a separate audio queue for each receiver."}}
-    ]
-  }
-  </script>
 </head>
 <body>
-  <div class="pointer-glow" aria-hidden="true"></div>
-  <header class="wrap topbar">
-    <a class="brand" href="/landing" aria-label="Audridge landing page">
-      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg></span>
-      Audridge
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="/">Audio receiver</a>
-      <a href="#requirements">TV requirements</a>
-      <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="https://github.com/anshmehta-20/audridge" target="_blank" rel="noopener noreferrer" aria-label="Open the private Audridge GitHub repository">GitHub · private</a>
-    </nav>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="col">
+      <a class="logo wordmark" href="/" aria-label="Audridge home" translate="no"><svg class="wm-a" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8.4 21 11.3 11a5 5 0 0 1 9.4 0L23.6 21" stroke="#8ec5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 8.6a3.6 3.6 0 0 1 5.6 0" stroke="#f3efe8" stroke-width="1.6" stroke-linecap="round"/><rect x="3.4" y="19" width="7.2" height="11" rx="3.6" fill="#f3efe8"/><rect x="21.4" y="19" width="7.2" height="11" rx="3.6" fill="#f3efe8"/><rect x="8.6" y="20.6" width="2.4" height="7.8" rx="1.2" fill="#8ec5ff"/><rect x="21" y="20.6" width="2.4" height="7.8" rx="1.2" fill="#8ec5ff"/><path d="M11.4 16.2c1.3-1.7 2.3-1.7 3.2 0s1.9 1.7 2.8 0 2.2-1.7 3.2 0" stroke="#f3efe8" stroke-width="2" stroke-linecap="round"/></svg><span aria-hidden="true">udridge</span></a>
+      <nav aria-label="Main">
+        <a class="hide" href="#how">How it works</a>
+        <a class="hide" href="/guide">Setup guide</a>
+        <a href="/listen">Open listener</a>
+      </nav>
+    </div>
   </header>
 
-  <main id="top" class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-      <div class="eyebrow">No phone app · Direct Wi‑Fi · Android TV</div>
-        <h1 id="hero-title">Listen to Android TV with headphones connected to your phone.</h1>
-        <p class="hero-copy"><strong>Audridge streams eligible TV audio straight from the TV to your phone browser over local Wi‑Fi.</strong> Listen through wired earphones plugged into the phone or Bluetooth headphones paired with it. No Mac relay is needed.</p>
-        <p class="fine">The TV needs Audridge. Some streaming apps do not allow audio capture.</p>
+  <main id="main">
+    <section class="room" aria-labelledby="title">
+      <div class="tvlight" data-speed="0.25" aria-hidden="true"></div>
+      <div class="lamp" data-speed="0.12" aria-hidden="true"><span class="pool"></span><span class="shade"></span><span class="pole"></span></div>
+
+      <div class="tv" data-speed="0.06">
+        <div class="bezel">
+          <div class="picture" aria-hidden="true">
+            <span class="moon"></span><span class="far"></span><span class="near"></span>
+            <span class="hud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6m0-6 6 6"/></svg><span class="lvl"></span>0</span>
+            <span class="caption">[ everyone's asleep. the film is still on. ]</span>
+          </div>
+        </div>
+        <div class="stand" aria-hidden="true"></div>
       </div>
-      <div class="search-panel" aria-label="Open Audridge receiver">
-        <strong>Start Audridge on your TV</strong>
-        <p class="panel-note">Scan the QR code shown on the TV. Keep both devices on the same Wi‑Fi.</p>
-        <a class="button primary" href="/">Open audio receiver</a>
+
+      <div class="headline col">
+        <h1 id="title">Big screen. Silent room. Your earphones.</h1>
+        <p class="lede">Audridge sends your Android TV's sound to your phone over Wi‑Fi. Plug in your wired earphones and keep watching on the big screen. Nobody wakes up, and there's no pairing Bluetooth headphones to the TV.</p>
+        <div class="actions">
+          <a class="btn main" href="/listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>Start listening on this phone</a>
+          <a class="btn quiet" href="/Audridge.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Download the TV app</a>
+        </div>
       </div>
-      <div class="launch-links" aria-label="Audridge tools">
-        <a href="/">Open audio receiver →</a>
+
+      <div class="sofa" data-speed="0.05" aria-hidden="true">
+        <span class="back"></span><span class="arm l"></span><span class="arm r"></span>
+        <svg class="listener" viewBox="0 0 120 90"><circle cx="60" cy="34" r="26" fill="#121019"/><circle cx="35" cy="40" r="5" fill="#f3efe8"/><circle cx="85" cy="40" r="5" fill="#f3efe8"/><path d="M35 45c2 18 10 30 25 45M85 45c-2 18-10 30-25 45" fill="none" stroke="#f3efe8" stroke-width="2.5" stroke-linecap="round"/></svg>
       </div>
     </section>
 
-    <section id="how-it-works" class="section" aria-labelledby="how-title">
-      <div class="section-head">
-        <div class="eyebrow">Three simple steps</div>
-        <h2 id="how-title">How to listen to Android TV on your phone</h2>
-        <p>Audridge uses Android's built-in playback-capture permission on the TV and ordinary browser audio on the phone. Audio travels directly over your local network.</p>
-      </div>
-      <div class="steps">
-        <article class="step-card"><span class="step-number">01</span><h3>Start Audridge on the TV</h3><p>Install Audridge on the Android TV and start the bridge. Approve Android's capture permission. The TV then hosts the browser receiver.</p></article>
-        <article class="step-card"><span class="step-number">02</span><h3>Scan the TV's QR code</h3><p>Connect your phone to the same Wi‑Fi and scan the code shown in Audridge. No iPhone or Android phone app is required. You can add the receiver page to your phone's home screen from the browser menu.</p></article>
-        <article class="step-card"><span class="step-number">03</span><h3>Connect your headphones</h3><p>Plug wired earphones into the phone, or pair Bluetooth headphones to it. Tap Start listening and keep the browser page open.</p></article>
-      </div>
-    </section>
-
-    <section id="requirements" class="section" aria-labelledby="requirements-title">
-      <div class="section-head">
-        <div class="eyebrow">Check your setup</div>
-        <h2 id="requirements-title">TVs, settings and network rules</h2>
-        <p>Audridge needs an Android TV that can run the bridge app and a phone browser on the same local network.</p>
-      </div>
-      <div class="split">
-        <article class="info-card"><h3>TV compatibility</h3><p>The audio bridge requires Android TV OS 10 or later (API 29+) and permission to install Audridge. Google TV uses Android TV OS; model-level capture behavior can still vary. The Sony BRAVIA VU31 with Android 14 is tested. Samsung Tizen, LG webOS and other non-Android TV systems are not supported by this bridge.</p></article>
-        <article class="info-card"><h3>TV permissions and audio</h3><p>Allow microphone/audio permission if Android asks, allow notifications if prompted, and approve the MediaProjection audio-capture prompt whenever a new capture session starts. The media app must permit playback capture. HDMI audio is not yet tested.</p></article>
-        <article class="info-card"><h3>Phone and headphones</h3><p>Use a current mobile browser with Web Audio and WebSocket support. Plug wired earphones into the phone, or connect Bluetooth headphones to it. Keep the receiver tab open while listening; locking the screen is browser-version dependent.</p></article>
-        <article class="info-card"><h3>Wi‑Fi and direct connection</h3><p>Put the TV and phone on the same Wi‑Fi or local Ethernet. The router must allow local devices to reach one another; guest Wi‑Fi or access-point isolation can block the connection. Audio stays on your local network.</p></article>
-      </div>
-      <details style="margin-top:12px"><summary>Network ports and privacy</summary><p>The TV serves the browser page and audio WebSocket on port 8787. Keep this port on your trusted local network; do not expose it through router port forwarding. The phone and TV must be able to reach each other directly.</p></details>
-      <p class="fine">Other Android TV models may work when they meet these requirements, but only the Sony BRAVIA VU31 has been exercised so far.</p>
-    </section>
-
-    <section class="section" aria-labelledby="remote-title">
-      <div class="section-head">
-        <div class="eyebrow">One page, two tools</div>
-        <h2 id="remote-title">Audio first, remote control separate</h2>
-        <p>Audio and remote controls run locally between the TV and phone. No Mac relay is needed.</p>
-      </div>
-      <div class="split">
-        <article class="info-card highlight"><h3>Remote control</h3><p>Audridge hosts remote controls on the TV for navigation, volume, mute, app shortcuts, text entry, and touchpad gestures. The first connection requires pairing with the TV’s Android Remote service.</p></article>
-        <article class="info-card"><h3>Audio streaming</h3><p>Needs the TV bridge app because only an app running on Android TV can request playback-capture permission and read the eligible audio stream.</p></article>
+    <section class="why col" aria-label="Why Audridge">
+      <div class="pair">
+        <div>
+          <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M30 8a14 14 0 1 0 6 22A16 16 0 0 1 30 8z" fill="#ffb46b"/><path d="M8 10h6l-6 7h6" stroke="#a39cbd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h2>Nobody gets woken up</h2>
+          <p>Watch the late film, the match from another time zone or one more episode. The TV stays on mute, so partners, kids, flatmates and neighbours sleep through it.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M14 6v12c0 6 4 9 8 9s8 3 8 9v4" stroke="#f3efe8" stroke-width="3" stroke-linecap="round"/><rect x="10" y="2" width="8" height="10" rx="2.5" fill="#f3efe8"/><path d="M30 14l6-6m0 6-6-6" stroke="#a39cbd" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <h2>No Bluetooth hassle</h2>
+          <p>No digging through TV menus to pair headphones, no dropouts and no lag from a far-away receiver. Use the wired earphones you already have, plugged into your phone.</p>
+        </div>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="alternatives-title">
-      <div class="section-head">
-        <div class="eyebrow">Listening options</div>
-        <h2 id="alternatives-title">Audridge and other ways to listen privately</h2>
-        <p>Audridge is designed for Android TV audio that you want to hear through headphones connected to your phone. Other platforms offer their own private-listening routes.</p>
-      </div>
-      <div class="compare">
-        <table>
-          <thead><tr><th>Option</th><th>How it works</th><th>Good to know</th></tr></thead>
-          <tbody>
-            <tr><td>Audridge</td><td>Streams capturable Android TV audio to a phone browser over local Wi‑Fi.</td><td>Requires the TV bridge app and a compatible source app. Uses headphones attached to the phone.</td></tr>
-            <tr><td><a href="https://support.roku.com/en-au/article/use-headphones-with-the-mobile-app-for-headphone-mode">Roku Headphone Mode</a></td><td>Roku's mobile app routes supported Roku playback to headphones connected to the phone.</td><td>Requires a compatible Roku device and the Roku phone app; Roku supports up to four mobile listeners on supported devices.</td></tr>
-            <tr><td><a href="https://support.google.com/googletv/answer/10049908?hl=en">Google TV Bluetooth</a></td><td>Pair headphones directly with a compatible Google TV.</td><td>Google says only one audio device can be connected at a time. TV Bluetooth support varies by model.</td></tr>
-            <tr><td><a href="https://support.apple.com/en-ca/guide/tv/atvb9b4521cf/27/tvos/27">Apple TV headphones</a></td><td>Connect AirPods, Beats or another Bluetooth headset directly to Apple TV.</td><td>Headphones pair with the TV; connecting them turns off audio from other device speakers.</td></tr>
-            <tr><td><a href="https://www.sony.com/electronics/support/televisions-projectors/kv-2145r/articles/00049501">TV audio transmitter</a></td><td>Send TV audio through its optical output to a separate headphone transmitter.</td><td>Requires compatible TV output and extra hardware; setup and simultaneous speaker output depend on TV model.</td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div id="how" class="journey col">
+      <svg class="wire" aria-hidden="true"><path class="track"/><path class="lit" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>
+
+      <section class="stop left">
+        <span class="knot"></span>
+        <div class="text">
+          <span class="n">Step 1</span>
+          <h2>Start Audridge on the TV</h2>
+          <p>Open the app on your Android TV or Google TV, choose Start bridge, and allow audio capture once. The TV shows a QR code.</p>
+        </div>
+      </section>
+
+      <section class="stop right">
+        <span class="knot"></span>
+        <div class="text">
+          <span class="n">Step 2</span>
+          <h2>Scan the code with your phone</h2>
+          <p>Your phone opens the listener page straight from the TV. Both need to be on the same Wi‑Fi. There's no app to install on the phone.</p>
+        </div>
+      </section>
+
+      <section class="name" aria-labelledby="name-title">
+        <span class="knot"></span>
+        <h2 id="name-title" class="word" translate="no" aria-label="Audio plus Bridge makes Audridge">Aud<span class="gone">io</span><span class="plus">&#8239;+&#8239;</span><span class="gone">B</span>ridge</h2>
+        <p>The line you've been scrolling along is where the name comes from. <strong>Audio</strong> from your TV crosses a <strong>bridge</strong> over your Wi‑Fi to your phone, and ends in your ears.</p>
+      </section>
+
+      <section class="arrive" aria-labelledby="arrive-title">
+        <span class="knot"></span>
+        <div class="handset" aria-hidden="true">
+          <div class="phone">
+            <div class="glass">
+              <span class="dim">Living room TV</span>
+              <span class="big">Listening</span>
+              <div class="meter"><i style="--h:40%"></i><i style="--h:72%"></i><i style="--h:55%"></i><i style="--h:90%"></i><i style="--h:62%"></i><i style="--h:80%"></i><i style="--h:46%"></i><i style="--h:68%"></i><i style="--h:34%"></i><i style="--h:58%"></i></div>
+              <span class="dim">Surround for headphones</span>
+              <span class="play">Stop</span>
+            </div>
+          </div>
+          <svg class="earphones" viewBox="0 0 260 190">
+            <path d="M118 0v34c0 18-8 28-8 46"/>
+            <path d="M110 80c-20 30-60 36-72 86"/>
+            <path d="M110 80c30 20 74 22 96 76"/>
+            <rect x="111" y="-6" width="14" height="22" rx="4" fill="#f3efe8"/>
+            <ellipse cx="36" cy="172" rx="15" ry="19" fill="#f3efe8"/>
+            <ellipse cx="208" cy="162" rx="15" ry="19" fill="#f3efe8"/>
+          </svg>
+        </div>
+        <div class="text">
+          <span class="n">Step 3</span>
+          <h2 id="arrive-title">Plug in. Press play.</h2>
+          <p>Plug your wired earphones into the phone and tap Start listening. The film stays on the big screen, and the sound is only in your ears. Bluetooth headphones paired with your phone work too.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="more col" aria-labelledby="more-title">
+      <h2 id="more-title">Also on the listener page</h2>
+      <dl>
+        <div><dt>Surround for headphones</dt><dd>Places 5.1 channels around you, so a film keeps its sense of space in a pair of earphones.</dd></div>
+        <div><dt>A remote on your phone</dt><dd>Pause, change the volume, type in search and open apps without reaching for the TV remote in the dark.</dd></div>
+        <div><dt>Even volume</dt><dd>Normalize audio lifts whispered dialogue and tames loud adverts, so you don't keep adjusting.</dd></div>
+        <div><dt>More than one listener</dt><dd>Two people can listen on two phones, each at their own volume.</dd></div>
+      </dl>
+      <p class="honest"><strong>Worth knowing:</strong> Netflix and a few other apps block audio capture, so their sound stays on the TV. Audridge tells you on the phone when that happens. It needs Android TV or Google TV on Android 10 or later, and it doesn't run on Samsung or LG TVs. Audio never leaves your home network.</p>
     </section>
 
-    <section class="section" aria-labelledby="compat-title">
-      <div class="section-head">
-        <div class="eyebrow">Compatibility, clearly</div>
-        <h2 id="compat-title">What Audridge can—and cannot—capture</h2>
-        <p>Android requires the TV user to approve a capture request. Each media app can allow or block playback capture, so support depends on what is playing.</p>
+    <section class="last col" aria-labelledby="last-title">
+      <h2 id="last-title">Watch the late film tonight. Let the house sleep.</h2>
+      <div class="actions">
+        <a class="btn main" href="/listen">Start listening on this phone</a>
+        <a class="btn quiet" href="/guide">Read the setup guide</a>
       </div>
-      <div class="compat-note"><strong>Our BRAVIA check:</strong> YouTube audio was captured, including while the TV was muted. Netflix audio was silent. Android's <a href="https://developer.android.com/media/platform/av-capture">playback-capture rules</a> let media apps prevent capture. Audridge does not bypass DRM or app restrictions.</div>
-    </section>
-
-    <section id="faq" class="section" aria-labelledby="faq-title">
-      <div class="section-head">
-        <div class="eyebrow">Common questions</div>
-        <h2 id="faq-title">Android TV headphones: frequently asked questions</h2>
-      </div>
-      <div class="faq">
-        <details><summary>Can I listen to Android TV through wired earphones plugged into my phone?</summary><p>Yes, for TV audio the media app allows Android to capture. The TV bridge sends it to the phone browser; plug the wired earphones into the phone before you start playback.</p></details>
-        <details><summary>Do I have to install an app on my phone?</summary><p>No. Audridge's phone receiver is a browser page. You can add the web app to your phone's home screen. Audridge must be installed on the Android TV so it can request capture permission and send audio.</p></details>
-        <details><summary>Does Audridge include a TV remote?</summary><p>Yes. Open the remote page from your phone browser while Audridge is running on the TV. Pair the TV once, then use navigation, volume, app launch, text entry, and touchpad gestures.</p></details>
-        <details><summary>Will Audridge work with Netflix or every Android TV app?</summary><p>Not necessarily. The app producing audio can block capture. Netflix audio was silent in our Sony BRAVIA test, while YouTube audio was captured. Audridge does not change this behavior.</p></details>
-        <details><summary>Does Audridge capture my screen or video too?</summary><p>No. Audridge captures and sends eligible TV audio only. Android may show a system permission prompt for playback capture, but Audridge does not capture or transmit screen images or video.</p></details>
-        <details><summary>Does Audridge support Dolby 5.1?</summary><p>Audridge can carry six-channel PCM when the TV's Android playback-capture route exposes it and the source app allows capture. It does not transmit a Dolby Digital Plus or Atmos bitstream. Phone headphone routes are commonly stereo, so six-channel audio may be downmixed for headphones.</p></details>
-        <details><summary>Can more than one phone listen at the same time?</summary><p>Yes. The TV bridge provides a separate audio connection for each browser receiver on the local network. Each phone can start and stop its own listening session.</p></details>
-        <details><summary>Can I close the browser or lock my phone?</summary><p>Keep the receiver page open while listening. Screen-locked playback depends on the browser and iOS version; closing the tab ends that phone's stream.</p></details>
-      </div>
-    </section>
-
-    <section class="bottom-cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">Try Audridge in your phone browser</h2>
-        <p>Start Audridge on the TV, then scan the QR code from a phone on the same Wi‑Fi network.</p>
-      <div class="buttons"><a class="button primary" href="/">Open Audridge</a></div>
     </section>
   </main>
 
-  <footer class="wrap">
-    <span>© 2026 Audridge</span>
-    <span>Local-network audio for Android TV. Some media apps may block capture.</span>
+  <footer>
+    <div class="col">
+      <span>Audridge, for big screens and quiet rooms</span>
+      <span><a href="/guide#requirements">TV requirements</a><a href="/guide#faq">FAQ</a><a href="/remote">Remote only</a></span>
+    </div>
   </footer>
+
   <script>
     (() => {
-      const glow = document.querySelector('.pointer-glow');
-      if (!glow || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let targetX = 0, targetY = 0, glowX = 0, glowY = 0, velocityX = 0, velocityY = 0, frame = 0, positioned = false;
-      const follow = () => {
-        const dx = targetX - glowX, dy = targetY - glowY;
-        if (reducedMotion) { glowX = targetX; glowY = targetY; }
-        else {
-          velocityX = (velocityX + dx * .2) * .68;
-          velocityY = (velocityY + dy * .2) * .68;
-          glowX += velocityX; glowY += velocityY;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const journey = document.querySelector(".journey");
+      const svg = journey.querySelector(".wire");
+      const track = svg.querySelector(".track");
+      const lit = svg.querySelector(".lit");
+      const knots = [...journey.querySelectorAll(".knot")];
+      const nameEl = document.querySelector(".word");
+      const layers = [...document.querySelectorAll("[data-speed]")];
+      let ticking = false;
+      let totalLength = 1;
+
+      // The path only ever moves downward, so find how far along it a given height is.
+      function lengthAtY(y) {
+        let low = 0, high = totalLength;
+        for (let i = 0; i < 18; i++) {
+          const mid = (low + high) / 2;
+          if (track.getPointAtLength(mid).y < y) low = mid; else high = mid;
         }
-        glow.style.setProperty('--pointer-x', `${glowX}px`);
-        glow.style.setProperty('--pointer-y', `${glowY}px`);
-        if (reducedMotion || (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(velocityX) < .15 && Math.abs(velocityY) < .15)) { frame = 0; return; }
-        frame = requestAnimationFrame(follow);
-      };
-      const move = (event) => {
-        if (event.pointerType === 'touch') return;
-        targetX = event.clientX; targetY = event.clientY;
-        if (!positioned) { glowX = targetX; glowY = targetY; positioned = true; }
-        document.body.classList.add('has-pointer-glow');
-        if (!frame) frame = requestAnimationFrame(follow);
-      };
-      document.addEventListener('pointermove', move, { passive: true });
-      document.addEventListener('pointerdown', move, { passive: true });
-      document.addEventListener('pointerup', move, { passive: true });
-      document.addEventListener('pointerleave', () => document.body.classList.remove('has-pointer-glow'));
+        return low;
+      }
+
+      // Build a smooth path through every knot, starting at the top of the journey.
+      function layout() {
+        const box = journey.getBoundingClientRect();
+        svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+        const points = knots.map((knot) => {
+          const r = knot.getBoundingClientRect();
+          return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+        });
+        points.unshift([points[0][0], 0]);
+        const wide = innerWidth > 760;
+        let d = `M${points[0][0]} ${points[0][1]}`;
+        for (let i = 1; i < points.length; i++) {
+          const [x0, y0] = points[i - 1];
+          const [x1, y1] = points[i];
+          const sway = wide ? (i % 2 ? 1 : -1) * Math.min(150, box.width * 0.15) : 0;
+          d += ` C${x0 + sway} ${y0 + (y1 - y0) * 0.45} ${x1 + sway} ${y1 - (y1 - y0) * 0.45} ${x1} ${y1}`;
+        }
+        track.setAttribute("d", d);
+        lit.setAttribute("d", d);
+        totalLength = track.getTotalLength() || 1;
+        update();
+      }
+
+      function update() {
+        ticking = false;
+        // Read every layout value first, then write, so the browser lays out once per frame.
+        const box = journey.getBoundingClientRect();
+        const knotTops = knots.map((knot) => knot.getBoundingClientRect().top);
+        const nameTop = nameEl.getBoundingClientRect().top;
+        const y = scrollY, vh = innerHeight;
+
+        // The lit end of the line follows a point just below the middle of the screen.
+        const headY = reduce ? box.height : Math.min(box.height, Math.max(0, vh * 0.6 - box.top));
+        const head = box.top + headY;
+        // "Audio + Bridge" folds into "Audridge" as the name rises through the screen.
+        const merge = reduce ? 1 : Math.min(1, Math.max(0, (vh * 0.85 - nameTop) / (vh * 0.4)));
+
+        lit.setAttribute("stroke-dashoffset", String(1 - lengthAtY(headY) / totalLength));
+        knots.forEach((knot, i) => knot.classList.toggle("on", reduce || knotTops[i] <= head + 4));
+        nameEl.style.setProperty("--m", merge.toFixed(3));
+
+        // Parallax in the room: each layer drifts at its own speed.
+        if (!reduce && y < vh * 1.3) {
+          for (const el of layers) el.style.transform = `translateY(${(y * Number(el.dataset.speed)).toFixed(1)}px)`;
+        }
+      }
+
+      const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+      addEventListener("scroll", request, { passive: true });
+      addEventListener("resize", () => requestAnimationFrame(layout));
+      if (document.fonts) document.fonts.ready.then(layout);
+      layout();
     })();
   </script>
 </body>

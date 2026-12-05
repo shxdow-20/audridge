@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -31,7 +32,10 @@ class AudioBridgeService : Service() {
     @Volatile private var audioRecord: AudioRecord? = null
     @Volatile private var captureThread: Thread? = null
     @Volatile private var captureChannels = WireProtocol.DEFAULT_CHANNELS
-    private val captureActive = AtomicBoolean(false)
+    // Each capture run gets its own flag, so a reader thread from a stopped run can never
+    // keep reading a stopped AudioRecord after a new run has started.
+    @Volatile private var captureRun: AtomicBoolean? = null
+    private val captureActive: Boolean get() = captureRun?.get() == true
     private val streamingClients = ConcurrentHashMap.newKeySet<AudioReceiverSession>()
     private var projectionCallback: MediaProjection.Callback? = null
     private var foregroundStarted = false
@@ -138,6 +142,7 @@ class AudioBridgeService : Service() {
                         .put("protocolVersion", WireProtocol.VERSION)
                         .put("supportedChannels", org.json.JSONArray().put(2).put(6))
                         .put("state", if (streamingClients.contains(client)) "streaming" else "ready")
+                        .put("surroundOutput", surroundOutputMode())
                 )
             }
 
@@ -220,7 +225,7 @@ class AudioBridgeService : Service() {
 
     @Synchronized
     private fun startAudioCapture(): Boolean {
-        if (captureActive.get()) return true
+        if (captureActive) return true
         val mediaProjection = projection ?: return false
 
         val encoding = AudioFormat.ENCODING_PCM_16BIT
@@ -257,14 +262,15 @@ class AudioBridgeService : Service() {
             val startedRecord = record
             val startedChannels = channels
             captureChannels = startedChannels
-            captureActive.set(true)
-            captureThread = Thread({ readAudioFrames(startedRecord, startedChannels) }, "Audridge-AudioCapture").apply {
+            val run = AtomicBoolean(true)
+            captureRun = run
+            captureThread = Thread({ readAudioFrames(startedRecord, startedChannels, run) }, "Audridge-AudioCapture").apply {
                 isDaemon = true
                 start()
             }
             true
         } catch (exception: RuntimeException) {
-            captureActive.set(false)
+            captureRun = null
             captureChannels = WireProtocol.DEFAULT_CHANNELS
             try { record.release() } catch (_: RuntimeException) { }
             publishStatus("Could not start audio capture: ${exception.message ?: "recording failed"}")
@@ -311,30 +317,63 @@ class AudioBridgeService : Service() {
         return record
     }
 
-    private fun readAudioFrames(record: AudioRecord, channels: Int) {
+    private fun readAudioFrames(record: AudioRecord, channels: Int, run: AtomicBoolean) {
         val frame = ByteArray(WireProtocol.frameBytes(channels))
+        val audioManager = getSystemService(AudioManager::class.java)
+        var silentSinceNanos = 0L
+        var silenceReported = false
         try {
-            while (captureActive.get()) {
+            while (run.get()) {
                 var filled = 0
-                while (filled < frame.size && captureActive.get()) {
+                while (filled < frame.size && run.get()) {
                     val count = record.read(frame, filled, frame.size - filled, AudioRecord.READ_BLOCKING)
                     if (count < 0) {
-                        if (captureActive.get()) publishStatus("Audio capture stopped with error $count.")
+                        if (run.get()) {
+                            publishStatus("Audio capture stopped with error $count.")
+                            notifyStreamingClients(
+                                JSONObject()
+                                    .put("type", "error")
+                                    .put("code", "capture_interrupted")
+                                    .put("message", "The TV stopped capturing audio. Tap Start listening to retry.")
+                            )
+                        }
                         return
                     }
                     filled += count
                 }
-                if (filled == frame.size && captureActive.get()) {
+                if (filled == frame.size && run.get()) {
                     val timestamp = System.nanoTime()
                     val pcm = frame.copyOf()
                     server?.sendAudio(pcm, timestamp, channels)
                     directServer?.sendAudio(pcm, timestamp, channels)
+
+                    // Apps such as Netflix opt out of playback capture, and Dolby passthrough
+                    // skips the mixer: either way Android hands us digital silence while
+                    // something is audibly playing. Tell the listener instead of staying mute.
+                    if (WireProtocol.isSilent(pcm)) {
+                        if (silentSinceNanos == 0L) silentSinceNanos = timestamp
+                        if (!silenceReported &&
+                            timestamp - silentSinceNanos >= SILENT_CAPTURE_REPORT_NANOS &&
+                            audioManager?.isMusicActive == true
+                        ) {
+                            silenceReported = true
+                            reportSilentCapture()
+                        }
+                    } else {
+                        silentSinceNanos = 0L
+                        if (silenceReported) {
+                            silenceReported = false
+                            notifyStreamingClients(JSONObject().put("type", "notice").put("code", "capture_resumed"))
+                            publishStreamingStatus()
+                        }
+                    }
                 }
             }
         } finally {
             synchronized(this) {
                 if (audioRecord === record) audioRecord = null
                 if (captureThread === Thread.currentThread()) captureThread = null
+                if (captureRun === run) captureRun = null
             }
             try {
                 record.release()
@@ -343,9 +382,47 @@ class AudioBridgeService : Service() {
         }
     }
 
+    private fun reportSilentCapture() {
+        val passthroughForced = surroundOutputMode() == "always" || surroundOutputMode() == "manual"
+        val message = if (passthroughForced) {
+            "The TV is playing audio, but Audridge hears silence. Surround sound is set to send Dolby " +
+                "audio straight to HDMI, which skips Android's mixer. Set TV Settings > Sound > Surround " +
+                "sound to Auto or Never (PCM). Netflix and some DRM apps also block capture."
+        } else {
+            "The TV is playing audio, but Audridge hears silence. The playing app blocks audio " +
+                "capture: Netflix and some DRM apps do this, and Android does not allow other apps to bypass it."
+        }
+        publishStatus(message)
+        notifyStreamingClients(
+            JSONObject()
+                .put("type", "notice")
+                .put("code", "capture_silent")
+                .put("surroundOutput", surroundOutputMode())
+                .put("message", message)
+        )
+    }
+
+    private fun notifyStreamingClients(message: JSONObject) {
+        streamingClients.forEach { it.sendControl(message) }
+    }
+
+    /** Reports the TV's encoded-surround (Dolby passthrough) setting where Android exposes it. */
+    private fun surroundOutputMode(): String {
+        if (Build.VERSION.SDK_INT < 31) return "unknown"
+        return when (getSystemService(AudioManager::class.java)?.encodedSurroundMode) {
+            AudioManager.ENCODED_SURROUND_OUTPUT_AUTO -> "auto"
+            AudioManager.ENCODED_SURROUND_OUTPUT_NEVER -> "never"
+            AudioManager.ENCODED_SURROUND_OUTPUT_ALWAYS -> "always"
+            AudioManager.ENCODED_SURROUND_OUTPUT_MANUAL -> "manual"
+            else -> "unknown"
+        }
+    }
+
     @Synchronized
     private fun stopAudioCapture() {
-        if (!captureActive.getAndSet(false)) return
+        val run = captureRun ?: return
+        if (!run.getAndSet(false)) return
+        captureRun = null
         captureChannels = WireProtocol.DEFAULT_CHANNELS
         try {
             audioRecord?.stop()
@@ -412,7 +489,7 @@ class AudioBridgeService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setSmallIcon(R.drawable.ic_audridge)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_text))
             .setOngoing(true)
@@ -444,5 +521,6 @@ class AudioBridgeService : Service() {
         private const val CHANNEL_ID = "tvlink_audio_bridge"
         private const val NOTIFICATION_ID = 5004
         private const val STOP_PENDING_INTENT = 5010
+        private const val SILENT_CAPTURE_REPORT_NANOS = 4_000_000_000L
     }
 }

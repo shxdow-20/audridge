@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var directUrlView: TextView
     private lateinit var directQrView: ImageView
     private var receiverRegistered = false
+    private var notificationPermissionAsked = false
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -174,7 +175,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }, matchWrap())
         directCopy.addView(TextView(this).apply {
-            text = "Scan the QR code after starting the bridge. Your phone and TV must be on the same Wi-Fi."
+            text = "Scan to open Audridge with audio and remote controls. Use the page menu for audio-only or remote-only. Keep both devices on the same Wi-Fi."
             textSize = 14f
             setTextColor(Color.rgb(178, 190, 208))
             setPadding(0, dp(6), 0, dp(8))
@@ -228,7 +229,7 @@ class MainActivity : Activity() {
             textSize = 15f
             setTextColor(Color.rgb(199, 216, 241))
             setPadding(0, dp(14), 0, dp(18))
-            maxLines = 2
+            maxLines = 4
         }
         statusCard.addView(statusView, matchWrap())
 
@@ -322,7 +323,8 @@ class MainActivity : Activity() {
             directQrView.setImageBitmap(null)
             return
         }
-        val url = "http://$address:${DirectWebServer.PORT}/"
+        // The QR code opens the listener directly; the bare address shows the landing page.
+        val url = "http://$address:${DirectWebServer.PORT}/listen"
         directUrlView.text = url
         try {
             val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 256, 256)
@@ -422,8 +424,10 @@ class MainActivity : Activity() {
             return
         }
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !notificationPermissionAsked
         ) {
+            notificationPermissionAsked = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
             return
         }
@@ -446,13 +450,17 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // The notification only shows the Stop shortcut; audio capture works without it.
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            requestProjectionConsent()
+            return
+        }
         if (grantResults.isEmpty() || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
             statusView.text = getString(R.string.permission_required)
             return
         }
         when (requestCode) {
             REQUEST_AUDIO -> requestRequiredPermissions()
-            REQUEST_NOTIFICATIONS -> requestProjectionConsent()
         }
     }
 

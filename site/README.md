@@ -1,5 +1,9 @@
-# Audridge landing page
+# Audridge website
 
-index.html is the setup, requirements, and compatibility page bundled into the Android TV app and served at /landing. The app also hosts the phone audio receiver at / and the TV remote at /remote.
+The public site published to GitHub Pages by .github/workflows/pages.yml.
 
-The page explains local Wi-Fi setup, Android audio-capture permission, PCM formats, app restrictions, TV compatibility, and adding the browser app to a phone home screen.
+index.html and guide.html are generated from the pages the TV app serves (tv-bridge/app/src/main/assets/www/landing.html and guide.html). Don't edit them here: change the TV pages, then run
+
+    python3 tools/build-site.py
+
+The script swaps links that only work on the TV (/listen, /Audridge.apk and so on) for the GitHub repository and its releases, and adds the Ko-fi support button.

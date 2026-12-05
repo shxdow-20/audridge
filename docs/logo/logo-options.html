@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audridge logo options</title>
+  <style>
+    :root { color-scheme: dark; --ink: #ece8f6; --muted: #a8a3b8; --bg: #060509; --tile: #0d0b14; --screen: #8ec5ff; --cord: #f3efe8; font: 16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+    body { margin: 0; padding: 48px 24px 80px; }
+    main { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: -.02em; }
+    .intro { margin: 0 0 40px; color: var(--muted); max-width: 40em; }
+    .option { display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: center; padding: 28px 0; border-top: 1px solid #ffffff12; }
+    .hero { display: grid; place-items: center; width: 220px; height: 220px; border-radius: 28px; background: radial-gradient(closest-side, #8ec5ff14, transparent), var(--tile); }
+    .hero svg { width: 140px; height: 140px; }
+    h2 { margin: 0 0 4px; font-size: 1.35rem; }
+    h2 small { margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #8ec5ff22; color: var(--screen); font-size: .75rem; vertical-align: middle; }
+    p { margin: 0 0 18px; color: var(--muted); max-width: 36em; }
+    .sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+    .app { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 18px; background: var(--tile); box-shadow: 0 0 0 1px #ffffff14; }
+    .app svg { width: 48px; height: 48px; }
+    .round { border-radius: 50%; }
+    .lockup { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px; background: #000; font-weight: 800; font-size: 1.15rem; }
+    .lockup svg { width: 30px; height: 30px; }
+    .light { background: #f4f2f8; color: #16141d; }
+    .tiny svg { width: 16px; height: 16px; }
+    .tiny { display: inline-flex; gap: 10px; align-items: center; color: var(--muted); font-size: .8rem; }
+    @media (max-width: 640px) { .option { grid-template-columns: 1fr; } .hero { width: 100%; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Audridge logo options</h1>
+  <p class="intro">Each mark is shown large, as an Android TV app tile (square and round), next to the name, on a light background, and at favicon size. The chosen logo is H1, the over-ear Headphone A in headphone-a.html, which grew out of option D.</p>
+
+  <!-- Light-background variants swap the blue and cream for darker ink so they stay visible. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="a" viewBox="0 0 32 32"><rect x="3" y="4" width="19" height="14" rx="3.5" fill="none" stroke="var(--c1, #8ec5ff)" stroke-width="2.6"/><path d="M12.5 18v3c0 4.2 3 7 7.25 7S27 25.2 27 21v-3.5" fill="none" stroke="var(--c2, #f3efe8)" stroke-width="2.6" stroke-linecap="round"/><rect x="24" y="7" width="6" height="11" rx="3" fill="var(--c2, #f3efe8)"/></symbol>
+      <symbol id="b" viewBox="0 0 32 32"><path d="M3 21Q16 1 29 21" fill="none" stroke="var(--c1, #8ec5ff)" stroke-width="2.6" stroke-linecap="round"/><path d="M3 27h26" stroke="var(--c1, #8ec5ff)" stroke-width="2.6" stroke-linecap="round"/><path d="M8.5 23.5v-5M13 23.5v-9M16 23.5v-11M19 23.5v-9M23.5 23.5v-5" stroke="var(--c2, #f3efe8)" stroke-width="2.4" stroke-linecap="round"/></symbol>
+      <symbol id="c" viewBox="0 0 32 32"><path d="M20.5 4.2A12 12 0 1 0 27.8 21a9.5 9.5 0 0 1-7.3-16.8z" fill="var(--c1, #8ec5ff)"/><path d="M23 13v4c0 3-2 5-5 5" fill="none" stroke="var(--c2, #f3efe8)" stroke-width="2.4" stroke-linecap="round"/><rect x="20.5" y="7.5" width="5" height="7.5" rx="2.5" fill="var(--c2, #f3efe8)"/></symbol>
+      <symbol id="d" viewBox="0 0 32 32"><path d="M5 28 14 5.5a2.2 2.2 0 0 1 4 0L27 28" fill="none" stroke="var(--c1, #8ec5ff)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 19.5c2-2.6 3.6-2.6 5 0s3 2.6 5 0 3.6-2.6 5 0" fill="none" stroke="var(--c2, #f3efe8)" stroke-width="2.4" stroke-linecap="round"/></symbol>
+      <symbol id="e" viewBox="0 0 32 32"><rect x="2.5" y="5" width="27" height="17" rx="4" fill="none" stroke="var(--c1, #8ec5ff)" stroke-width="2.6"/><path d="M16 22v3" stroke="var(--c1, #8ec5ff)" stroke-width="2.6"/><rect x="13.5" y="10" width="5" height="7" rx="1.5" fill="var(--c2, #f3efe8)"/><path d="M16 17v12.5" stroke="var(--c2, #f3efe8)" stroke-width="2.6" stroke-linecap="round"/><path d="M14.5 12.5h3" stroke="var(--tile, #0d0b14)" stroke-width="1.2"/></symbol>
+    </defs>
+  </svg>
+
+  <section class="option">
+    <div class="hero"><svg><use href="#a"/></svg></div>
+    <div>
+      <h2>A. Screen and cord</h2>
+      <p>A TV screen with an earphone cord running from it to an earbud. It says exactly what Audridge does: the TV's sound goes to your earphones. It matches the scroll-drawn line on the landing page.</p>
+      <div class="sizes">
+        <span class="app"><svg><use href="#a"/></svg></span><span class="app round"><svg><use href="#a"/></svg></span>
+        <span class="lockup"><svg><use href="#a"/></svg>Audridge</span>
+        <span class="lockup light" style="--c1:#2b5fb8;--c2:#16141d"><svg><use href="#a"/></svg>Audridge</span>
+        <span class="tiny"><svg><use href="#a"/></svg>16 px</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="option">
+    <div class="hero" style="background:#0d0b14"><svg viewBox="0 0 108 108" style="width:180px;height:180px;border-radius:50%;background:#0d0b14;box-shadow:0 0 0 1px #ffffff1a"><g transform="translate(23.6 23.6) scale(1.9)"><use href="#a" width="32" height="32"/></g></svg></div>
+    <div>
+      <h2>A on Android TV</h2>
+      <p>The app icon as the launcher draws it, and the 320 × 180 banner shown on the TV home screen row.</p>
+      <div class="sizes"><svg viewBox="0 0 320 180" style="width:320px;height:180px;border-radius:14px"><rect width="320" height="180" fill="#060509"/><rect x="70" width="180" height="180" fill="#0d0b14"/><g transform="translate(102.4 32.4) scale(3.6)"><use href="#a" width="32" height="32"/></g></svg></div>
+    </div>
+  </section>
+
+  <section class="option">
+    <div class="hero"><svg><use href="#b"/></svg></div>
+    <div>
+      <h2>B. Sound bridge</h2>
+      <p>Audio level bars standing under a bridge arch: Audio plus Bridge, literally. It keeps a link to the old waveform logo, so people who know the current app will recognise it.</p>
+      <div class="sizes">
+        <span class="app"><svg><use href="#b"/></svg></span><span class="app round"><svg><use href="#b"/></svg></span>
+        <span class="lockup"><svg><use href="#b"/></svg>Audridge</span>
+        <span class="lockup light" style="--c1:#2b5fb8;--c2:#16141d"><svg><use href="#b"/></svg>Audridge</span>
+        <span class="tiny"><svg><use href="#b"/></svg>16 px</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="option">
+    <div class="hero"><svg><use href="#c"/></svg></div>
+    <div>
+      <h2>C. Night earbud</h2>
+      <p>A crescent moon with an earbud tucked inside. It leads with the feeling, late-night watching while everyone sleeps, rather than the hardware.</p>
+      <div class="sizes">
+        <span class="app"><svg><use href="#c"/></svg></span><span class="app round"><svg><use href="#c"/></svg></span>
+        <span class="lockup"><svg><use href="#c"/></svg>Audridge</span>
+        <span class="lockup light" style="--c1:#2b5fb8;--c2:#16141d"><svg><use href="#c"/></svg>Audridge</span>
+        <span class="tiny"><svg><use href="#c"/></svg>16 px</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="option">
+    <div class="hero"><svg><use href="#d"/></svg></div>
+    <div>
+      <h2>D. Wave A</h2>
+      <p>A rounded letter A whose crossbar is a sound wave. It's the most compact monogram and reads well as a tiny favicon, but says less about TVs and earphones.</p>
+      <div class="sizes">
+        <span class="app"><svg><use href="#d"/></svg></span><span class="app round"><svg><use href="#d"/></svg></span>
+        <span class="lockup"><svg><use href="#d"/></svg>Audridge</span>
+        <span class="lockup light" style="--c1:#2b5fb8;--c2:#16141d"><svg><use href="#d"/></svg>Audridge</span>
+        <span class="tiny"><svg><use href="#d"/></svg>16 px</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="option">
+    <div class="hero"><svg><use href="#e"/></svg></div>
+    <div>
+      <h2>E. Plugged-in screen</h2>
+      <p>A wired earphone plug inserted into a TV screen. Bold and direct about the wired-earphone idea; at small sizes it can read as a generic "connect" icon.</p>
+      <div class="sizes">
+        <span class="app"><svg><use href="#e"/></svg></span><span class="app round"><svg><use href="#e"/></svg></span>
+        <span class="lockup"><svg><use href="#e"/></svg>Audridge</span>
+        <span class="lockup light" style="--c1:#2b5fb8;--c2:#16141d"><svg><use href="#e"/></svg>Audridge</span>
+        <span class="tiny"><svg><use href="#e"/></svg>16 px</span>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

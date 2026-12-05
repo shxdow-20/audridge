@@ -57,22 +57,35 @@ internal class DirectWebServer(
     fun setAudioListening(listening: Boolean) = remoteController.setAudioListening(listening)
 
     private fun removeClient(client: BrowserSession) {
-        val count = clients.size
-        if (clients.remove(client)) onClientDisconnected(client, (count - 1).coerceAtLeast(0))
+        if (clients.remove(client)) onClientDisconnected(client, clients.size)
     }
 
     private inner class ReceiverServer(context: Context) : NanoWSD(PORT) {
         private val appContext = context
 
         override fun serveHttp(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
-            val path = session.uri.trim('/').ifEmpty { "index.html" }
+            val path = session.uri.trim('/').ifEmpty { "landing" }
+            if (path == APK_PATH || path.matches(LEGACY_APK_PATH)) {
+                // Serve the APK this TV is running, so the download always matches the
+                // installed version and the app does not have to bundle a copy of itself.
+                return try {
+                    val apk = java.io.File(appContext.applicationInfo.sourceDir)
+                    newFixedLengthResponse(NanoHTTPD.Response.Status.OK, mimeType(APK_PATH), java.io.FileInputStream(apk), apk.length()).apply {
+                        addHeader("Content-Disposition", "attachment; filename=\"$APK_PATH\"")
+                    }
+                } catch (_: IOException) {
+                    newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain; charset=utf-8", "TV installer is unavailable.")
+                }
+            }
             if (path == "api/discover" || path == "api/discover-remote") {
                 return newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "application/json; charset=utf-8", "{\"error\":\"The TV is already hosting this page.\"}")
             }
             val assetPath = when (path) {
-                "index.html" -> "www/index.html"
+                "index.html", "listen", "listen/" -> "www/index.html"
+                "audio", "audio/" -> "www/index.html"
                 "landing", "landing/" -> "www/landing.html"
-                "remote", "remote/" -> "www/remote-only.html"
+                "guide", "guide/" -> "www/guide.html"
+                "remote", "remote/" -> "www/index.html"
                 "robots.txt" -> "www/robots.txt"
                 else -> return newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain; charset=utf-8", "Not found")
             }
@@ -183,7 +196,7 @@ internal class DirectWebServer(
 
         override fun sendAudio(timestampNanos: Long, pcm: ByteArray, channels: Int) {
             if (closed.get() || !audioEnabled.get()) return
-            val output = if (channels == WireProtocol.SURROUND_CHANNELS && !supportsSurroundPcm) downmix5Point1ToStereo(pcm) else pcm
+            val output = if (channels == WireProtocol.SURROUND_CHANNELS && !supportsSurroundPcm) WireProtocol.downmix5Point1ToStereo(pcm) else pcm
             val packet = AudioPacket(sequence.getAndIncrement(), timestampNanos, output)
             if (!audioQueue.offer(packet)) {
                 audioQueue.poll()
@@ -211,26 +224,6 @@ internal class DirectWebServer(
                 closeQuietly()
             }
         }
-
-        private fun downmix5Point1ToStereo(pcm: ByteArray): ByteArray {
-            val inputFrameBytes = WireProtocol.frameBytes(WireProtocol.SURROUND_CHANNELS) / (WireProtocol.SAMPLE_RATE / 100)
-            val outputFrameBytes = WireProtocol.frameBytes(WireProtocol.DEFAULT_CHANNELS) / (WireProtocol.SAMPLE_RATE / 100)
-            val input = java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            val output = java.nio.ByteBuffer.allocate((pcm.size / inputFrameBytes) * outputFrameBytes)
-                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            repeat(pcm.size / inputFrameBytes) {
-                val left = input.short.toDouble()
-                val right = input.short.toDouble()
-                val center = input.short.toDouble()
-                input.short
-                val surroundLeft = input.short.toDouble()
-                val surroundRight = input.short.toDouble()
-                output.putShort((left + .7071 * center + .7071 * surroundLeft).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
-                output.putShort((right + .7071 * center + .7071 * surroundRight).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
-            }
-            return output.array()
-        }
-
     }
 
     private fun mimeType(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
@@ -238,11 +231,14 @@ internal class DirectWebServer(
         "txt" -> "text/plain; charset=utf-8"
         "json" -> "application/json; charset=utf-8"
         "webmanifest" -> "application/manifest+json"
+        "apk" -> "application/vnd.android.package-archive"
         else -> "application/octet-stream"
     }
 
     companion object {
         const val PORT = 8787
+        private const val APK_PATH = "Audridge.apk"
+        private val LEGACY_APK_PATH = Regex("Audridge-v[0-9.]+\\.apk")
         private const val AUDIO_QUEUE_CAPACITY = 5
     }
 }

@@ -17,3 +17,19 @@ browser-test/.remote-pairings.json
 **/.DS_Store
 *.flac
 *.wav
+
+# Built APKs (publish them on GitHub Releases instead)
+*.apk
+*.aab
+.kotlin/
+
+# OS and editor files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Local AI-assistant tooling
+.agents/
+.claude/
+skills-lock.json

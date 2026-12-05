@@ -3,8 +3,15 @@
     android:height="180dp"
     android:viewportWidth="320"
     android:viewportHeight="180">
-    <path android:fillColor="#070809" android:pathData="M0,0h320v180H0z" />
-    <path android:fillColor="#0E1726" android:pathData="M0,0h320v1H0zM0,179h320v1H0z" />
-    <path android:fillColor="#2F74E7" android:pathData="M130,26h60c18.8,0 34,15.2 34,34v60c0,18.8 -15.2,34 -34,34h-60c-18.8,0 -34,-15.2 -34,-34V60c0,-18.8 15.2,-34 34,-34z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF" android:strokeWidth="12.2" android:strokeLineCap="round" android:pathData="M117,79v22M139,58v64M160,42v96M181,63v54M203,79v22" />
+    <path android:fillColor="#060509" android:pathData="M0,0h320v180H0z" />
+    <path android:fillColor="#0D0B14" android:pathData="M70,0h180v180H70z" />
+    <group android:scaleX="4.4" android:scaleY="4.4" android:translateX="89.6" android:translateY="13.4">
+        <path android:fillColor="#00000000" android:strokeColor="#8EC5FF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.4,21L11.3,11a5,5 0,0 1,9.4 0L23.6,21" />
+        <path android:fillColor="#00000000" android:strokeColor="#F3EFE8" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M13.2,8.6a3.6,3.6 0,0 1,5.6 0" />
+        <path android:fillColor="#F3EFE8" android:pathData="M7,19a3.6,3.6 0,0 1,3.6 3.6v3.8a3.6,3.6 0,0 1,-7.2 0v-3.8A3.6,3.6 0,0 1,7,19z" />
+        <path android:fillColor="#F3EFE8" android:pathData="M25,19a3.6,3.6 0,0 1,3.6 3.6v3.8a3.6,3.6 0,0 1,-7.2 0v-3.8A3.6,3.6 0,0 1,25,19z" />
+        <path android:fillColor="#8EC5FF" android:pathData="M9.8,20.6a1.2,1.2 0,0 1,1.2 1.2v5.4a1.2,1.2 0,0 1,-2.4 0v-5.4A1.2,1.2 0,0 1,9.8,20.6z" />
+        <path android:fillColor="#8EC5FF" android:pathData="M22.2,20.6a1.2,1.2 0,0 1,1.2 1.2v5.4a1.2,1.2 0,0 1,-2.4 0v-5.4A1.2,1.2 0,0 1,22.2,20.6z" />
+        <path android:fillColor="#00000000" android:strokeColor="#F3EFE8" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M11.4,16.2c1.3,-1.7 2.3,-1.7 3.2,0s1.9,1.7 2.8,0 2.2,-1.7 3.2,0" />
+    </group>
 </vector>

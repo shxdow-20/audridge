@@ -176,7 +176,7 @@ internal class TcpAudioServer(
             synchronized(queueLock) {
                 if (closed.get() || !audioEnabled.get()) return
                 val outputPcm = if (channels == WireProtocol.SURROUND_CHANNELS && !supportsSurroundPcm) {
-                    downmix5Point1ToStereo(pcm)
+                    WireProtocol.downmix5Point1ToStereo(pcm)
                 } else pcm
                 val packet = AudioPacket(sequence.getAndIncrement(), timestampNanos, outputPcm)
                 if (!audioQueue.offer(packet)) {
@@ -241,29 +241,6 @@ internal class TcpAudioServer(
             val timestampNanos: Long,
             val pcm: ByteArray
         )
-
-        private fun downmix5Point1ToStereo(pcm: ByteArray): ByteArray {
-            val inputFrameBytes = WireProtocol.SURROUND_CHANNELS * (WireProtocol.BITS_PER_SAMPLE / 8)
-            val frameCount = pcm.size / inputFrameBytes
-            val input = java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            val output = java.nio.ByteBuffer.allocate(frameCount * WireProtocol.frameBytes(WireProtocol.DEFAULT_CHANNELS))
-                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            repeat(frameCount) {
-                val frontLeft = input.short.toDouble()
-                val frontRight = input.short.toDouble()
-                val center = input.short.toDouble()
-                input.short // Leave the LFE channel out of the stereo fold-down.
-                val surroundLeft = input.short.toDouble()
-                val surroundRight = input.short.toDouble()
-                val left = (frontLeft + 0.7071 * center + 0.7071 * surroundLeft).toInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                val right = (frontRight + 0.7071 * center + 0.7071 * surroundRight).toInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                output.putShort(left.toShort())
-                output.putShort(right.toShort())
-            }
-            return output.array()
-        }
     }
 
     companion object {

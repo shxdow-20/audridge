@@ -64,9 +64,47 @@ internal object WireProtocol {
         return encodeMessage(TYPE_AUDIO, packet)
     }
 
-    private fun writeMessage(output: DataOutputStream, type: Int, body: ByteArray) {
-        output.write(encodeMessage(type, body))
+    /**
+     * Folds interleaved 16-bit 5.1 PCM (FL, FR, C, LFE, SL, SR) into stereo using the
+     * ITU-R BS.775 coefficients, scaled by 1 / (1 + 0.7071) so typical program material
+     * keeps its level without clipping; rare full-scale peaks are clamped. LFE is left out,
+     * as in the standard fold-down.
+     */
+    fun downmix5Point1ToStereo(pcm: ByteArray): ByteArray {
+        val inputFrameBytes = SURROUND_CHANNELS * (BITS_PER_SAMPLE / 8)
+        val outputFrameBytes = DEFAULT_CHANNELS * (BITS_PER_SAMPLE / 8)
+        val frameCount = pcm.size / inputFrameBytes
+        val input = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+        val output = ByteBuffer.allocate(frameCount * outputFrameBytes).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(frameCount) {
+            val frontLeft = input.short.toFloat()
+            val frontRight = input.short.toFloat()
+            val center = input.short.toFloat() * CENTER_SURROUND_GAIN
+            input.short
+            val surroundLeft = input.short.toFloat() * CENTER_SURROUND_GAIN
+            val surroundRight = input.short.toFloat() * CENTER_SURROUND_GAIN
+            output.putShort(clampToShort((frontLeft + center + surroundLeft) * DOWNMIX_NORMALIZATION))
+            output.putShort(clampToShort((frontRight + center + surroundRight) * DOWNMIX_NORMALIZATION))
+        }
+        return output.array()
     }
+
+    /** True when every sample in a 16-bit PCM block is within [threshold] of zero. */
+    fun isSilent(pcm: ByteArray, threshold: Int = 2): Boolean {
+        var index = 0
+        while (index + 1 < pcm.size) {
+            val sample = (pcm[index].toInt() and 0xFF) or (pcm[index + 1].toInt() shl 8)
+            if (sample > threshold || sample < -threshold) return false
+            index += 2
+        }
+        return true
+    }
+
+    private fun clampToShort(value: Float): Short =
+        value.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+
+    private const val CENTER_SURROUND_GAIN = 0.7071f
+    private const val DOWNMIX_NORMALIZATION = 1f / (1f + CENTER_SURROUND_GAIN)
 
     private fun encodeMessage(type: Int, body: ByteArray): ByteArray {
         val length = body.size + 1
