@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WWW = os.path.join(ROOT, "tv-bridge", "app", "src", "main", "assets", "www")
 SITE = os.path.join(ROOT, "site")
 
-REPO = "https://github.com/anshmehta-20/audridge"
+REPO = "https://github.com/shxdow-20/audridge"
 RELEASES = REPO + "/releases/latest"
 KOFI_USER = "shadow_20"
 

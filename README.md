@@ -2,13 +2,13 @@
 
 **Big screen. Silent room. Your earphones.** Audridge sends your Android TV's sound to your phone over Wi‑Fi, so you can plug in wired earphones and keep watching while everyone else sleeps, without pairing Bluetooth headphones to the TV.
 
-Website: https://anshmehta-20.github.io/audridge/ · Download: [latest release](https://github.com/anshmehta-20/audridge/releases/latest) · Support: [Ko-fi](https://ko-fi.com/shadow_20)
+Website: https://shxdow-20.github.io/audridge/ · Download: [latest release](https://github.com/shxdow-20/audridge/releases/latest) · Support: [Ko-fi](https://ko-fi.com/shadow_20)
 
 Audridge runs on Android TV and hosts its phone interface directly over your local Wi-Fi. Use it to listen to eligible TV audio in a phone browser and control the TV with the browser remote. A Mac relay and phone app are not required.
 
 ## Use Audridge
 
-1. Download the APK from the [latest release](https://github.com/anshmehta-20/audridge/releases/latest), then install and open Audridge on Android TV or Google TV.
+1. Download the APK from the [latest release](https://github.com/shxdow-20/audridge/releases/latest), then install and open Audridge on Android TV or Google TV.
 2. Choose **Start bridge** and approve Android’s audio-capture prompt.
 3. Connect the phone and TV to the same Wi-Fi network.
 4. Scan the QR code shown on the TV (it opens `/listen`), or enter the displayed address in the phone browser.
