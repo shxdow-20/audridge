@@ -59,6 +59,22 @@
     input:focus { outline: 3px solid #4d8dff44; border-color: var(--blue); }
     input::placeholder { color: #71839e; }
     .row { display: flex; gap: 10px; margin-top: 11px; }
+    .find-tv { margin-top: 12px; }
+    .find-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid #2a2d33; border-radius: 13px; background: #111316; }
+    .find-tabs button { min-height: 40px; padding: 0 8px; border-radius: 10px; color: #a7b3c5; background: transparent; font-size: .86rem; white-space: nowrap; }
+    .find-tabs button[aria-selected="true"] { color: #fff; background: #2f6fe0; }
+    .find-tabs button[aria-selected="false"]:hover { color: #fff; background: #ffffff0d; }
+    .find-pane { margin-top: 11px; }
+    .find-pane .row { margin-top: 0; }
+    .find-pane .row .primary { flex: none; padding: 0 20px; }
+    .find-note { margin: 9px 2px 0; color: var(--muted); font-size: .8rem; }
+    .found-tvs { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .found-tvs button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+    .found-tvs small { color: var(--muted); font-weight: 600; }
+    .qr-box { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto 11px; overflow: hidden; border-radius: 16px; background: #000; }
+    .qr-box video { width: 100%; height: 100%; object-fit: cover; }
+    .qr-box::after { content: ""; position: absolute; inset: 18%; border: 3px solid #ffffffd0; border-radius: 14px; box-shadow: 0 0 0 999px #0006; }
+    .qr-box[hidden] { display: none; }
     button { min-height: 49px; border: 0; border-radius: 13px; padding: 0 17px; font: inherit; font-weight: 750; cursor: pointer; transition: transform .14s ease, filter .14s ease, background .14s ease; touch-action: manipulation; }
     button:not(:disabled):active { transform: scale(.97); }
     button:disabled { opacity: .46; cursor: default; }
@@ -211,6 +227,30 @@
       <div class="row">
         <button id="connect" class="primary wide" type="button">Connect directly</button>
       </div>
+      <div class="find-tv" id="findTv" hidden>
+        <div class="find-tabs" role="tablist" aria-label="How to find your TV">
+          <button type="button" role="tab" id="tabSearch" aria-controls="paneSearch" aria-selected="true">Search Wi‑Fi</button>
+          <button type="button" role="tab" id="tabScan" aria-controls="paneScan" aria-selected="false" tabindex="-1">Scan QR</button>
+          <button type="button" role="tab" id="tabIp" aria-controls="paneIp" aria-selected="false" tabindex="-1">Enter IP</button>
+        </div>
+        <div class="find-pane" id="paneSearch" role="tabpanel" aria-labelledby="tabSearch">
+          <button id="searchTvs" class="primary wide" type="button" style="width:100%">Search for TVs</button>
+          <ul class="found-tvs" id="foundTvs" aria-label="TVs found"></ul>
+          <p class="find-note">Finds Audridge TVs on this Wi‑Fi. Your browser may ask to allow access to devices on your network.</p>
+        </div>
+        <div class="find-pane" id="paneScan" role="tabpanel" aria-labelledby="tabScan" hidden>
+          <div class="qr-box" id="qrBox" hidden><video id="qrVideo" playsinline muted></video></div>
+          <button id="scanQr" class="primary wide" type="button" style="width:100%">Open camera</button>
+          <p class="find-note">Point the camera at the QR code on your TV.</p>
+        </div>
+        <div class="find-pane" id="paneIp" role="tabpanel" aria-labelledby="tabIp" hidden>
+          <div class="row">
+            <input id="tvAddress" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TV address, like 192.168.1.20" aria-label="TV address">
+            <button id="connectIp" class="primary" type="button">Connect</button>
+          </div>
+          <p class="find-note">Type the address shown on your TV.</p>
+        </div>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite">Start the bridge on the TV, then connect here.</p>
       <div class="action-row">
         <button id="start" class="primary" type="button" disabled>Start listening</button>
@@ -328,6 +368,200 @@
     }
     const statusEl = document.querySelector("#status");
     const connectButton = document.querySelector("#connect");
+    // On the public website (GitHub Pages) this page can't stream: an https page can't
+    // open ws:// to a TV on the home network. There it asks for the TV's address and
+    // sends the phone to the listener the TV serves. The site build sets data-public.
+    const PUBLIC_SITE = document.documentElement.hasAttribute("data-public");
+    const TV_ADDRESS_KEY = "audridge.tv";
+    const tvAddressInput = document.querySelector("#tvAddress");
+    // Accepts what the TV shows (http://192.168.1.20:8787/listen) or just the IP or name.
+    function parseTvAddress(value) {
+      const text = value.trim().replace(/^https?:\/\//i, "").split(/[\/?#]/)[0];
+      const match = text.match(/^(localhost|\[[0-9a-f:]+\]|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::(\d{1,5}))?$/i);
+      if (!match || (match[2] && (+match[2] < 1 || +match[2] > 65535))) return null;
+      return `${match[1]}:${match[2] || "8787"}`;
+    }
+    let searchStop = null;
+    function openTv(address) {
+      searchStop?.abort();
+      try { localStorage.setItem(TV_ADDRESS_KEY, address); } catch {}
+      status("Opening your TV's listener…");
+      location.href = `http://${address}/listen`;
+    }
+    if (PUBLIC_SITE) setupFindTv();
+    addEventListener("pagehide", () => searchStop?.abort());
+    function setupFindTv() {
+      document.querySelector("#findTv").hidden = false;
+      connectButton.parentElement.hidden = true;
+      document.querySelector(".card .subhead").textContent = "Find your TV on this Wi‑Fi, scan its QR code, or type its address.";
+      statusEl.textContent = "Start the bridge on the TV first.";
+      try { tvAddressInput.value = (localStorage.getItem(TV_ADDRESS_KEY) || "").replace(/:8787$/, ""); } catch {}
+
+      // Tabs: Search Wi-Fi, Scan QR, Enter IP.
+      const tabs = [...document.querySelectorAll(".find-tabs [role=tab]")];
+      function select(tab) {
+        for (const other of tabs) {
+          const on = other === tab;
+          other.setAttribute("aria-selected", String(on));
+          other.tabIndex = on ? 0 : -1;
+          document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
+        }
+        if (tab.id !== "tabScan") stopCamera();
+      }
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => select(tab));
+        tab.addEventListener("keydown", (event) => {
+          const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          if (!step) return;
+          const next = tabs[(index + step + tabs.length) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+
+      // Enter IP.
+      function connectTyped() {
+        const address = parseTvAddress(tvAddressInput.value);
+        if (!address) {
+          status("Type the address shown on your TV, like 192.168.1.20.", "bad");
+          tvAddressInput.focus();
+          return;
+        }
+        openTv(address);
+      }
+      document.querySelector("#connectIp").addEventListener("click", connectTyped);
+      tvAddressInput.addEventListener("keydown", (event) => { if (event.key === "Enter") connectTyped(); });
+
+      // Search Wi-Fi. A web page can't list devices on the network, so this asks each
+      // address on likely home subnets for the TV's /api/hello. It first checks which
+      // subnets have a router at .1, so it only scans the one this phone is on.
+      const searchButton = document.querySelector("#searchTvs");
+      const foundList = document.querySelector("#foundTvs");
+      const SUBNETS = ["192.168.1", "192.168.0", "192.168.29", "192.168.31", "192.168.68", "192.168.86", "192.168.2", "192.168.100", "192.168.10", "192.168.50", "192.168.178", "10.0.0", "10.0.1", "10.1.1", "172.16.0"];
+      function request(url, ms, options = {}) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        const signal = searchStop && AbortSignal.any ? AbortSignal.any([controller.signal, searchStop.signal]) : controller.signal;
+        return fetch(url, { ...options, cache: "no-store", signal, targetAddressSpace: "local" }).finally(() => clearTimeout(timer));
+      }
+      async function answers(prefix) {
+        const started = performance.now();
+        try { await request(`http://${prefix}.1/`, 900, { mode: "no-cors" }); return performance.now() - started; }
+        catch (error) { return error.name === "AbortError" ? Infinity : performance.now() - started; }
+      }
+      async function hello(ip) {
+        try {
+          const response = await request(`http://${ip}:8787/api/hello`, 800);
+          const info = await response.json();
+          return info.app === "audridge" ? { address: `${ip}:${info.port || 8787}`, name: info.name || "Audridge TV" } : null;
+        } catch { return null; }
+      }
+      async function scan(prefix, found) {
+        const hosts = Array.from({ length: 254 }, (_, i) => `${prefix}.${i + 1}`);
+        let next = 0, done = 0;
+        async function worker() {
+          while (next < hosts.length && !searchStop?.signal.aborted) {
+            const tv = await hello(hosts[next++]);
+            done++;
+            if (done % 16 === 0) status(`Searching ${prefix}.x… ${Math.round(done / hosts.length * 100)}%`);
+            if (tv && !found.some((item) => item.address === tv.address)) { found.push(tv); show(found); }
+          }
+        }
+        // Kept low: each probe of an empty address holds a browser connection until it
+        // times out, and too many at once stall the browser's other page loads.
+        await Promise.all(Array.from({ length: 16 }, worker));
+      }
+      function show(found) {
+        foundList.replaceChildren(...found.map((tv) => {
+          const item = document.createElement("li");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.innerHTML = "<span></span><small></small>";
+          button.firstChild.textContent = tv.name;
+          button.lastChild.textContent = tv.address.replace(/:8787$/, "");
+          button.addEventListener("click", () => openTv(tv.address));
+          item.append(button);
+          return item;
+        }));
+      }
+      searchButton.addEventListener("click", async () => {
+        searchButton.disabled = true;
+        searchStop = new AbortController();
+        foundList.replaceChildren();
+        const found = [];
+        try {
+          const params = new URLSearchParams(location.search);
+          const saved = (localStorage.getItem(TV_ADDRESS_KEY) || "").match(/^(\d+\.\d+\.\d+)\.\d+/);
+          const preferred = [params.get("subnet"), saved && saved[1]].filter(Boolean);
+          // Try the last TV first: often it's still at the same address.
+          if (saved) { const tv = await hello(saved[0]); if (tv) { openTv(tv.address); return; } }
+          status("Looking for your home network…");
+          const subnets = [...new Set([...preferred, ...SUBNETS])];
+          const timings = await Promise.all(subnets.map(answers));
+          if (timings.every((ms) => ms < 25)) {
+            status("This browser blocks searching the network. Scan the QR code or enter the IP instead.", "bad");
+            return;
+          }
+          const likely = subnets.filter((prefix, i) => preferred.includes(prefix) || timings[i] !== Infinity);
+          for (const prefix of (likely.length ? likely : subnets.slice(0, 3))) {
+            await scan(prefix, found);
+            if (found.length) break;
+          }
+          if (found.length === 1) openTv(found[0].address);
+          else if (found.length) status(`Found ${found.length} TVs. Pick yours.`, "good");
+          else status("No TVs found. Check the bridge is running, then scan the QR code or enter the IP.", "bad");
+        } finally {
+          searchButton.disabled = false;
+          searchStop = null;
+        }
+      });
+
+      // Scan QR. Uses the browser's built-in QR reader (Chrome on Android). Where there
+      // isn't one, such as Safari, the phone's camera app reads the TV's QR code directly.
+      const scanButton = document.querySelector("#scanQr");
+      const qrBox = document.querySelector("#qrBox");
+      const video = document.querySelector("#qrVideo");
+      let stream = null;
+      let scanTimer = 0;
+      function stopCamera() {
+        clearTimeout(scanTimer);
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
+        qrBox.hidden = true;
+        scanButton.textContent = "Open camera";
+      }
+      scanButton.addEventListener("click", async () => {
+        if (stream) { stopCamera(); return; }
+        if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+          status("This browser can't read QR codes. Open your phone's camera app and point it at the QR code on the TV.", "bad");
+          return;
+        }
+        try {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+          video.srcObject = stream;
+          qrBox.hidden = false;
+          scanButton.textContent = "Stop camera";
+          await video.play();
+          status("Point the camera at the QR code on your TV.");
+          const look = async () => {
+            if (!stream) return;
+            try {
+              for (const code of await detector.detect(video)) {
+                const address = parseTvAddress(code.rawValue || "");
+                if (address) { stopCamera(); openTv(address); return; }
+              }
+            } catch {}
+            scanTimer = setTimeout(look, 250);
+          };
+          look();
+        } catch {
+          stopCamera();
+          status("Couldn't open the camera. Allow camera access, or enter the IP instead.", "bad");
+        }
+      });
+    }
     const startButton = document.querySelector("#start");
     const stopButton = document.querySelector("#stop");
     const playStateEl = document.querySelector("#playState");
@@ -1252,5 +1486,6 @@
       document.addEventListener('pointerleave', () => document.body.classList.remove('has-pointer-glow'));
     })();
   </script>
+  <script src="/kofi.js" defer></script>
 </body>
 </html>

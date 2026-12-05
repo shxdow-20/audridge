@@ -24,18 +24,28 @@ ROUTES = {
     "landing": "landing.html",
     "guide": "guide.html",
     "robots.txt": "robots.txt",
+    "kofi.js": "kofi.js",
 }
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0].split("#", 1)[0].strip("/")
+        if path == "api/hello":
+            body = b'{"app":"audridge","name":"Preview TV","port":8787}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "Audridge.apk":
             return self.send_file(APK, "application/vnd.android.package-archive", download="Audridge.apk")
         name = ROUTES.get(path)
         if name is None:
             return self.send_text(404, "Not found")
-        content_type = "text/plain; charset=utf-8" if name.endswith(".txt") else "text/html; charset=utf-8"
+        content_type = {"txt": "text/plain", "js": "text/javascript"}.get(name.rsplit(".", 1)[-1], "text/html") + "; charset=utf-8"
         return self.send_file(os.path.join(WWW, name), content_type)
 
     def send_file(self, file_path, content_type, download=None):

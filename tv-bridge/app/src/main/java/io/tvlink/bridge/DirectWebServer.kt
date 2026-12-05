@@ -65,6 +65,7 @@ internal class DirectWebServer(
 
         override fun serveHttp(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
             val path = session.uri.trim('/').ifEmpty { "landing" }
+            if (path == "api/hello") return hello(session, appContext)
             if (path == APK_PATH || path.matches(LEGACY_APK_PATH)) {
                 // Serve the APK this TV is running, so the download always matches the
                 // installed version and the app does not have to bundle a copy of itself.
@@ -87,6 +88,7 @@ internal class DirectWebServer(
                 "guide", "guide/" -> "www/guide.html"
                 "remote", "remote/" -> "www/index.html"
                 "robots.txt" -> "www/robots.txt"
+                "kofi.js" -> "www/kofi.js"
                 else -> return newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain; charset=utf-8", "Not found")
             }
             return try {
@@ -226,9 +228,32 @@ internal class DirectWebServer(
         }
     }
 
+    /**
+     * Lets the Audridge website find this TV when a phone searches the Wi-Fi. Any page
+     * may read it (CORS *), and it answers Chrome's private-network preflight. It only
+     * says that this is an Audridge TV and what it is called.
+     */
+    private fun hello(session: NanoHTTPD.IHTTPSession, context: Context): NanoHTTPD.Response {
+        val response = if (session.method == NanoHTTPD.Method.OPTIONS) {
+            NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NO_CONTENT, "text/plain", "")
+        } else {
+            val name = runCatching { android.provider.Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
+                ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
+            val body = JSONObject().put("app", "audridge").put("name", name).put("port", PORT).toString()
+            NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "application/json; charset=utf-8", body)
+        }
+        return response.apply {
+            addHeader("Access-Control-Allow-Origin", "*")
+            addHeader("Access-Control-Allow-Methods", "GET, OPTIONS")
+            addHeader("Access-Control-Allow-Private-Network", "true")
+            addHeader("Cache-Control", "no-store")
+        }
+    }
+
     private fun mimeType(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
         "html" -> "text/html; charset=utf-8"
         "txt" -> "text/plain; charset=utf-8"
+        "js" -> "text/javascript; charset=utf-8"
         "json" -> "application/json; charset=utf-8"
         "webmanifest" -> "application/manifest+json"
         "apk" -> "application/vnd.android.package-archive"

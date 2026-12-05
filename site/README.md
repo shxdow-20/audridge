@@ -6,4 +6,4 @@ index.html and guide.html are generated from the pages the TV app serves (tv-bri
 
     python3 tools/build-site.py
 
-The script swaps links that only work on the TV (/listen, /Audridge.apk and so on) for the GitHub repository and its releases, and adds the Ko-fi support button.
+The script swaps links that only work on the TV (/listen, /Audridge.apk and so on) for the GitHub repository and its releases, and copies kofi.js, the Ko-fi support button the TV pages share.

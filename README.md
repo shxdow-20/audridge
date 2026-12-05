@@ -53,6 +53,7 @@ The TV hosts the phone pages and audio connection on port 8787, and a TCP audio 
 | `/remote` | Remote only |
 | `/guide` | Setup guide and FAQ |
 | `/Audridge.apk` | The installed APK, for sideloading onto another TV |
+| `/api/hello` | Name and app check, used by the website's Search Wi‑Fi |
 
 ## Project layout
 
