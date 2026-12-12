@@ -143,6 +143,8 @@ class MainActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
             overScrollMode = ScrollView.OVER_SCROLL_NEVER
+            isFocusable = false
+            isFocusableInTouchMode = false
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -288,6 +290,7 @@ class MainActivity : Activity() {
             clipToPadding = false
         }
         startButton = Button(this).apply {
+            id = View.generateViewId()
             text = getString(R.string.start_bridge)
             isAllCaps = false
             styleActionButton(this, primary = true)
@@ -295,6 +298,7 @@ class MainActivity : Activity() {
         }
         buttonRow.addView(startButton, LinearLayout.LayoutParams(0, dp(52), 1f))
         stopButton = Button(this).apply {
+            id = View.generateViewId()
             text = getString(R.string.stop_bridge)
             isAllCaps = false
             styleActionButton(this, primary = false)
@@ -303,6 +307,14 @@ class MainActivity : Activity() {
                 renderBridgeState(getString(R.string.status_stopped), active = false, streaming = 0, connected = BridgeWebHost.connectedClients(), channels = 0)
             }
         }
+        startButton.nextFocusUpId = startButton.id
+        startButton.nextFocusDownId = startButton.id
+        startButton.nextFocusLeftId = startButton.id
+        startButton.nextFocusRightId = stopButton.id
+        stopButton.nextFocusUpId = stopButton.id
+        stopButton.nextFocusDownId = stopButton.id
+        stopButton.nextFocusLeftId = startButton.id
+        stopButton.nextFocusRightId = stopButton.id
         buttonRow.addView(stopButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
             marginStart = dp(12)
         })
@@ -356,13 +368,15 @@ class MainActivity : Activity() {
 
         directUrlView = TextView(this).apply {
             text = "Connect the TV to Wi-Fi"
-            textSize = 14f
+            textSize = 12.5f
             setTextColor(COLOR_SCREEN_BLUE)
             typeface = Typeface.MONOSPACE
             gravity = Gravity.CENTER
-            setPadding(dp(14), dp(9), dp(14), dp(9))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
             background = urlPillBackground()
-            setTextIsSelectable(true)
+            maxLines = 2
+            isFocusable = false
+            isFocusableInTouchMode = false
         }
         qrCard.addView(directUrlView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(10)

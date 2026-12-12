@@ -142,7 +142,7 @@
     .app-shortcut small { max-width: 100%; overflow: hidden; color: #c7d3e5; font-size: .7rem; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
     .app-launch-status { min-height: 1.15em; margin: 9px 1px 0; color: #91a5c1; font-size: .72rem; }
     .remote-controls-head { margin: 0 0 10px; padding: 0 2px; }
-    .key { min-height: 55px; padding: 6px; display: grid; place-items: center; gap: 1px; color: #eaf2ff; background: #181c23; border: 1px solid #343a44; border-radius: 12px; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .key { min-height: 55px; padding: 6px; display: grid; place-items: center; gap: 1px; color: #eaf2ff; background: #181c23; border: 1px solid #343a44; border-radius: 12px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
     .key .symbol { font-size: 1.12rem; line-height: 1; }
     .key .symbol svg { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #muteKey .mute-slash { display: none; }
@@ -1512,23 +1512,41 @@
       if (!remoteConnected) remoteStatus("Connecting to the TV controls…");
     }
 
+    const REPEATABLE_KEYS = new Set([19, 20, 21, 22, 24, 25]);
     function setupKey(button) {
       const key = Number(button.dataset.key);
-      let timer;
+      const repeatable = REPEATABLE_KEYS.has(key);
+      let holdTimer = 0;
+      let repeatTimer = 0;
       let longStarted = false;
       let suppressClick = false;
+      button.addEventListener("contextmenu", (event) => event.preventDefault());
       button.addEventListener("pointerdown", (event) => {
         if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
         longStarted = false;
-        timer = setTimeout(() => {
+        try { button.setPointerCapture(event.pointerId); } catch {}
+        holdTimer = setTimeout(() => {
           longStarted = true;
-          sendRemote({ type: "remote_key", key, direction: 1 });
-        }, 450);
+          if (repeatable) {
+            sendRemote({ type: "remote_key", key, direction: 3 });
+            repeatTimer = setInterval(() => {
+              sendRemote({ type: "remote_key", key, direction: 3 });
+            }, 130);
+          } else {
+            sendRemote({ type: "remote_key", key, direction: 1 });
+          }
+        }, 350);
       });
       const finishPress = () => {
-        clearTimeout(timer);
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+        holdTimer = 0;
+        repeatTimer = 0;
         if (longStarted) {
-          sendRemote({ type: "remote_key", key, direction: 2 });
+          if (!repeatable) sendRemote({ type: "remote_key", key, direction: 2 });
           longStarted = false;
           suppressClick = true;
           setTimeout(() => { suppressClick = false; }, 0);
@@ -1536,6 +1554,8 @@
       };
       button.addEventListener("pointerup", finishPress);
       button.addEventListener("pointercancel", finishPress);
+      button.addEventListener("pointerleave", finishPress);
+      window.addEventListener("blur", finishPress);
       button.addEventListener("click", () => {
         if (suppressClick) { suppressClick = false; return; }
         if (!longStarted) {
