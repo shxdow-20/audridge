@@ -18,6 +18,7 @@ internal object BridgeWebHost {
     private val lock = Any()
     private var server: DirectWebServer? = null
     private var uiActive = false
+    private var accessibilityActive = false
     @Volatile var serviceActive = false
         private set
 
@@ -28,7 +29,20 @@ internal object BridgeWebHost {
 
     fun detachUi() = synchronized(lock) {
         uiActive = false
-        if (!serviceActive) {
+        if (!serviceActive && !accessibilityActive) {
+            server?.close()
+            server = null
+        }
+    }
+
+    fun attachAccessibility(context: Context): DirectWebServer = synchronized(lock) {
+        accessibilityActive = true
+        ensureServer(context.applicationContext)
+    }
+
+    fun detachAccessibility() = synchronized(lock) {
+        accessibilityActive = false
+        if (!serviceActive && !uiActive) {
             server?.close()
             server = null
         }
@@ -49,7 +63,7 @@ internal object BridgeWebHost {
     fun detachService() = synchronized(lock) {
         serviceActive = false
         server?.detachBridge()
-        if (!uiActive) {
+        if (!uiActive && !accessibilityActive) {
             server?.close()
             server = null
         }

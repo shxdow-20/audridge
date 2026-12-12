@@ -13,6 +13,7 @@ class AudridgeAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        BridgeWebHost.attachAccessibility(applicationContext)
         onAvailabilityChanged?.invoke(true)
     }
 
@@ -22,12 +23,14 @@ class AudridgeAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         if (instance === this) instance = null
+        BridgeWebHost.detachAccessibility()
         onAvailabilityChanged?.invoke(false)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        BridgeWebHost.detachAccessibility()
         onAvailabilityChanged?.invoke(false)
         super.onDestroy()
     }
