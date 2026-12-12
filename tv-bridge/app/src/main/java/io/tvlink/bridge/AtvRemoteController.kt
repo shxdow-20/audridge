@@ -88,7 +88,7 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
             val host = findTvAddress() ?: return update("Could not find the TV's Wi-Fi address.")
             val saved = app.getSharedPreferences(PREFS,0).getString("tv:$host",null)
                 ?.let { runCatching { android.util.Base64.decode(it,0) }.getOrNull() }
-            if (saved == null) pair(host) else connectRemote(host,saved)
+            if (saved == null) pair(host) else connectRemote(host, saved)
         } finally {
             connecting.set(false)
         }
@@ -134,7 +134,9 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
                         val cert=tvCertificate?:error("TV certificate missing.")
                         app.getSharedPreferences(PREFS,0).edit().putString("tv:$host",android.util.Base64.encodeToString(cert,2)).apply()
                         pairing=null;socket.close();pairingNeeded=false
-                        update("Paired. Connecting remote…");connectRemote(host,cert);return
+                        update("Paired. Connecting remote…")
+                        Thread.sleep(300)
+                        connectRemote(host, cert, allowRepair = false);return
                     }
                 }
             }
@@ -161,15 +163,17 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
         } catch(e:Throwable){update(e.message?:"Could not verify the pairing code.")}
     }
 
-    private fun connectRemote(host:String, expected:ByteArray) {
+    private fun connectRemote(host:String, expected:ByteArray, allowRepair: Boolean = true) {
         update("Connecting to the TV remote…")
         var socket: SSLSocket? = null
+        var receivedRemoteMessage = false
         try {
             socket = tls(host, 6466)
             remote = socket
             if(!socket.session.peerCertificates.first().encoded.contentEquals(expected))error("TV remote identity changed. Pair it again.")
             while(!ended.get()&&remote===socket) {
                 val msg=parse(read(socket.inputStream))
+                receivedRemoteMessage = true
                 when {
                     msg.has(1)->{
                         val features=(msg.bytes(1)?.let(::parse)?.n(1)?:FEATURES.toLong())and FEATURES.toLong()
@@ -186,6 +190,14 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
                 }
             }
         } catch(e:Throwable) {
+            android.util.Log.w("AudridgeRemote", "connectRemote failed (received=$receivedRemoteMessage)", e)
+            if (allowRepair && !receivedRemoteMessage && (e is javax.net.ssl.SSLHandshakeException || e is EOFException) && !ended.get()) {
+                app.getSharedPreferences(PREFS, 0).edit().remove("tv:$host").apply()
+                runCatching { socket?.close() }
+                if (remote === socket) remote = null
+                pair(host)
+                return
+            }
             if (socket == null || remote === socket) disconnect(e.message ?: "Remote disconnected.")
         }
     }
@@ -209,7 +221,8 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
     private fun pairMessage(n:Int,p:ByteArray)=Proto().v(1,2).v(2,200).b(n,p).data()
 
     private fun tls(host:String,port:Int):SSLSocket {
-        val managers=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply{init(identity().first,PASSWORD)}
+        val id = identity()
+        val managers=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply{init(id.first,PASSWORD)}
         val trust=arrayOf(object:X509TrustManager{
             override fun getAcceptedIssuers()=emptyArray<X509Certificate>()
             override fun checkClientTrusted(chain:Array<X509Certificate>,authType:String){}
@@ -217,26 +230,63 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
         })
         val context=SSLContext.getInstance("TLS").apply{init(managers.keyManagers,trust,SecureRandom())}
         return(context.socketFactory.createSocket(host,port) as SSLSocket).apply {
-            enabledProtocols=supportedProtocols.filter{it=="TLSv1.2"||it=="TLSv1.3"}.toTypedArray();tcpNoDelay=true;startHandshake()
+            enabledProtocols=supportedProtocols.filter{it=="TLSv1.2"||it=="TLSv1.3"}.toTypedArray();tcpNoDelay=true
+            startHandshake()
         }
     }
 
     private fun identity():Pair<java.security.KeyStore,X509Certificate> = synchronized(IDENTITY_LOCK) {
-        val prefs=app.getSharedPreferences(PREFS,0)
-        prefs.getString("identity",null)?.let { saved -> runCatching {
-            val store=java.security.KeyStore.getInstance("PKCS12")
-            android.util.Base64.decode(saved,0).inputStream().use{store.load(it,PASSWORD)}
-            return@synchronized store to (store.getCertificate("audridge") as X509Certificate)
-        } }
-        val pair=KeyPairGenerator.getInstance("RSA").apply{initialize(2048)}.generateKeyPair()
-        val now=System.currentTimeMillis();val name=X500Name("CN=Audridge")
-        val cert=JcaX509CertificateConverter().getCertificate(JcaX509v3CertificateBuilder(
-            name,BigInteger.valueOf(now),Date(now-86_400_000L),Date(now+20L*365*86_400_000L),name,pair.public
-        ).addExtension(Extension.basicConstraints,false,BasicConstraints(false)).build(JcaContentSignerBuilder("SHA256withRSA").build(pair.private)))
-        val store=java.security.KeyStore.getInstance("PKCS12").apply{load(null,PASSWORD);setKeyEntry("audridge",pair.private,PASSWORD,arrayOf(cert))}
-        val bytes=ByteArrayOutputStream().apply{store.store(this,PASSWORD)}.toByteArray()
-        prefs.edit().putString("identity",android.util.Base64.encodeToString(bytes,2)).apply()
-        store to cert
+        cachedIdentity?.let { return@synchronized it }
+        val prefs = app.getSharedPreferences(PREFS, 0)
+        val savedKey = prefs.getString("identity_key", null)
+        val savedCert = prefs.getString("identity_cert", null)
+        if (savedKey != null && savedCert != null) {
+            runCatching {
+                val keyBytes = android.util.Base64.decode(savedKey, 0)
+                val certBytes = android.util.Base64.decode(savedCert, 0)
+                val privateKey = java.security.KeyFactory.getInstance("RSA")
+                    .generatePrivate(java.security.spec.PKCS8EncodedKeySpec(keyBytes))
+                val cert = java.security.cert.CertificateFactory.getInstance("X.509")
+                    .generateCertificate(certBytes.inputStream()) as X509Certificate
+                val store = java.security.KeyStore.getInstance("PKCS12").apply {
+                    load(null, PASSWORD)
+                    setKeyEntry("audridge", privateKey, PASSWORD, arrayOf(cert))
+                }
+                return@synchronized (store to cert).also { cachedIdentity = it }
+            }.onFailure { android.util.Log.w("AudridgeRemote", "Failed to load identity_key/cert", it) }
+        }
+        prefs.getString("identity", null)?.let { saved ->
+            runCatching {
+                val store = java.security.KeyStore.getInstance("PKCS12")
+                android.util.Base64.decode(saved, 0).inputStream().use { store.load(it, PASSWORD) }
+                val alias = store.aliases().toList().firstOrNull { store.isKeyEntry(it) } ?: "audridge"
+                val cert = store.getCertificate(alias) as X509Certificate
+                val key = store.getKey(alias, PASSWORD) as java.security.PrivateKey
+                prefs.edit()
+                    .putString("identity_key", android.util.Base64.encodeToString(key.encoded, 2))
+                    .putString("identity_cert", android.util.Base64.encodeToString(cert.encoded, 2))
+                    .apply()
+                return@synchronized (store to cert).also { cachedIdentity = it }
+            }.onFailure { android.util.Log.w("AudridgeRemote", "Failed to load legacy PKCS12 identity", it) }
+        }
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val now = System.currentTimeMillis()
+        val name = X500Name("CN=Audridge")
+        val cert = JcaX509CertificateConverter().getCertificate(
+            JcaX509v3CertificateBuilder(
+                name, BigInteger.valueOf(now), Date(now - 86_400_000L), Date(now + 20L * 365 * 86_400_000L), name, pair.public
+            ).addExtension(Extension.basicConstraints, false, BasicConstraints(false))
+                .build(JcaContentSignerBuilder("SHA256withRSA").build(pair.private))
+        )
+        val store = java.security.KeyStore.getInstance("PKCS12").apply {
+            load(null, PASSWORD)
+            setKeyEntry("audridge", pair.private, PASSWORD, arrayOf(cert))
+        }
+        prefs.edit()
+            .putString("identity_key", android.util.Base64.encodeToString(pair.private.encoded, 2))
+            .putString("identity_cert", android.util.Base64.encodeToString(cert.encoded, 2))
+            .apply()
+        (store to cert).also { cachedIdentity = it }
     }
 
     private fun update(text:String){status=text;broadcast(JSONObject().put("type","remote_state").put("name","Audridge")
@@ -294,6 +344,7 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
         private const val PREFS="audridge_remote"
         private val PASSWORD="audridge-device-key".toCharArray()
         private val IDENTITY_LOCK=Any()
+        @Volatile private var cachedIdentity: Pair<java.security.KeyStore, X509Certificate>? = null
         private const val FEATURES=1 or 2 or 32 or 64 or 512
     }
 }
