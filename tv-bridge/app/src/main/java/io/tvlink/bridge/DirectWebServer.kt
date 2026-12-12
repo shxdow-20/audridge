@@ -186,7 +186,9 @@ internal class DirectWebServer(
             }
             return try {
                 val text = appContext.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                newFixedLengthResponse(NanoHTTPD.Response.Status.OK, mimeType(assetPath), text)
+                newFixedLengthResponse(NanoHTTPD.Response.Status.OK, mimeType(assetPath), text).apply {
+                    addHeader("Cache-Control", "no-store")
+                }
             } catch (_: IOException) {
                 newFixedLengthResponse(NanoHTTPD.Response.Status.INTERNAL_ERROR, "text/plain; charset=utf-8", "Could not load the Audridge page.")
             }
