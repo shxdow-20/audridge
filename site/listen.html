@@ -127,7 +127,6 @@
     .pair-row input { text-transform: uppercase; letter-spacing: .2em; text-align: center; font-weight: 750; }
     .pair-row button { flex: 0 0 auto; }
     .controls { margin-top: 16px; }
-    .launch { width: 100%; margin: 0 0 14px; }
     .app-launcher { margin: 16px 0 0; padding: 14px; border: 1px solid #252d3a; border-radius: 14px; background: linear-gradient(145deg, #111722, #0b0d12); }
     .app-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 0; }
     .app-section-head h3 { margin: 0; font-size: .94rem; }
@@ -304,7 +303,6 @@
         </div>
       </div>
       <div id="remoteControls" class="controls" hidden>
-        <button id="startBridge" class="primary launch" type="button">Open Audridge on TV</button>
         <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Tap or swipe</span></div>
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad for OK, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
@@ -885,6 +883,7 @@
     }
 
     function remoteStatus(message, kind = "") {
+      remoteStatusEl.hidden = !message;
       remoteStatusEl.textContent = message;
       remoteStatusEl.className = `remote-status ${kind}`;
     }
@@ -1131,7 +1130,7 @@
             status(
               bridgeReady
                 ? `Connected to ${tvName}. Start listening when you're ready.`
-                : `Connected to ${tvName}. Press Start bridge on the TV (or Open Audridge on TV below) to enable audio.`,
+                : `Connected to ${tvName}. Press Start bridge on the TV to enable audio.`,
               "good"
             );
             startButton.disabled = !bridgeReady;
@@ -1189,7 +1188,7 @@
       if (accessibilityNote) accessibilityNote.hidden = !connected || Boolean(message.accessibilityEnabled);
       remoteConnectButton.disabled = false;
       remoteConnectButton.textContent = connected ? "Refresh" : (message.pairingNeeded ? "Retry" : "Reconnect");
-      remoteStatus(message.status || (connected ? `Connected to ${message.name || tvName}.` : "Remote disconnected."), connected ? "good" : "");
+      remoteStatus(connected ? "" : (message.status || "Remote disconnected."));
       if (message.pairingNeeded && wasPairingHidden) {
         try { pairCodeInput.focus(); } catch {}
       }
@@ -1285,7 +1284,7 @@
           } else if (message.state === "ready") {
             status(`Connected to ${tvName}. Start listening when you're ready.`, "good");
           } else if (message.state === "waiting_bridge") {
-            status(`Connected to ${tvName}. Press Start bridge on the TV (or Open Audridge on TV below) to enable audio.`, "good");
+            status(`Connected to ${tvName}. Press Start bridge on the TV to enable audio.`, "good");
             playStateEl.textContent = "Bridge off";
             soundStateEl.textContent = "Waiting for TV";
             bufferStateEl.textContent = "Start bridge on TV";
@@ -1729,7 +1728,6 @@
       pairCodeInput.value = "";
     });
     pairCodeInput.addEventListener("input", () => { pairCodeInput.value = pairCodeInput.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 6); });
-    document.querySelector("#startBridge").addEventListener("click", () => sendRemote({ type: "remote_launch", link: "audridge://bridge/start" }));
     document.querySelector("#enableAccessibility")?.addEventListener("click", () => {
       sendRemote({ type: "remote_launch", link: "audridge://accessibility" });
     });
