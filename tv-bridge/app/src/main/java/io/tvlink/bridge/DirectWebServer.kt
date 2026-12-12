@@ -14,11 +14,66 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+internal object BridgeWebHost {
+    private val lock = Any()
+    private var server: DirectWebServer? = null
+    private var uiActive = false
+    @Volatile var serviceActive = false
+        private set
+
+    fun attachUi(context: Context): DirectWebServer = synchronized(lock) {
+        uiActive = true
+        ensureServer(context.applicationContext)
+    }
+
+    fun detachUi() = synchronized(lock) {
+        uiActive = false
+        if (!serviceActive) {
+            server?.close()
+            server = null
+        }
+    }
+
+    fun attachService(
+        context: Context,
+        onStatus: (String) -> Unit,
+        onControl: (AudioReceiverSession, JSONObject) -> Unit,
+        onClientDisconnected: (AudioReceiverSession, Int) -> Unit
+    ): DirectWebServer = synchronized(lock) {
+        serviceActive = true
+        val activeServer = ensureServer(context.applicationContext)
+        activeServer.attachBridge(onStatus, onControl, onClientDisconnected)
+        activeServer
+    }
+
+    fun detachService() = synchronized(lock) {
+        serviceActive = false
+        server?.detachBridge()
+        if (!uiActive) {
+            server?.close()
+            server = null
+        }
+    }
+
+    fun connectedClients(): Int = synchronized(lock) {
+        server?.clientCount() ?: 0
+    }
+
+    private fun ensureServer(appContext: Context): DirectWebServer {
+        val existing = server
+        if (existing != null) {
+            existing.start()
+            return existing
+        }
+        return DirectWebServer(appContext).also {
+            server = it
+            it.start()
+        }
+    }
+}
+
 internal class DirectWebServer(
-    context: Context,
-    private val onStatus: (String) -> Unit,
-    private val onControl: (AudioReceiverSession, JSONObject) -> Unit,
-    private val onClientDisconnected: (AudioReceiverSession, Int) -> Unit
+    context: Context
 ) {
     private data class AudioPacket(val sequence: Long, val timestampNanos: Long, val pcm: ByteArray)
 
@@ -29,6 +84,43 @@ internal class DirectWebServer(
     }
     private val server = ReceiverServer(context.applicationContext)
     private val started = AtomicBoolean(false)
+    @Volatile private var bridgeActive = false
+    @Volatile private var onStatusCallback: ((String) -> Unit)? = null
+    @Volatile private var onControlCallback: ((AudioReceiverSession, JSONObject) -> Unit)? = null
+    @Volatile private var onClientDisconnectedCallback: ((AudioReceiverSession, Int) -> Unit)? = null
+
+    fun attachBridge(
+        onStatus: (String) -> Unit,
+        onControl: (AudioReceiverSession, JSONObject) -> Unit,
+        onClientDisconnected: (AudioReceiverSession, Int) -> Unit
+    ) {
+        onStatusCallback = onStatus
+        onControlCallback = onControl
+        onClientDisconnectedCallback = onClientDisconnected
+        bridgeActive = true
+        clients.forEach { client ->
+            client.sendBridgeReady()
+        }
+    }
+
+    fun detachBridge() {
+        bridgeActive = false
+        onStatusCallback = null
+        onControlCallback = null
+        onClientDisconnectedCallback = null
+        remoteController.setAudioListening(false)
+        clients.forEach { client ->
+            client.setAudioEnabled(false)
+            client.sendControl(
+                JSONObject()
+                    .put("type", "status")
+                    .put("state", "stopped")
+                    .put("bridgeActive", false)
+            )
+        }
+    }
+
+    fun clientCount(): Int = clients.size
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
@@ -36,10 +128,10 @@ internal class DirectWebServer(
             // A read timeout on the accepted socket is also applied to upgraded WebSockets.
             // The library's 5 s default therefore drops an otherwise healthy idle browser.
             server.start(0, false)
-            onStatus("Browser receiver ready on port $PORT.")
+            onStatusCallback?.invoke("Browser receiver ready on port $PORT.")
         } catch (exception: IOException) {
             started.set(false)
-            onStatus("Could not start the direct browser receiver: ${exception.message ?: "port unavailable"}")
+            onStatusCallback?.invoke("Could not start the direct browser receiver: ${exception.message ?: "port unavailable"}")
         }
     }
 
@@ -57,7 +149,7 @@ internal class DirectWebServer(
     fun setAudioListening(listening: Boolean) = remoteController.setAudioListening(listening)
 
     private fun removeClient(client: BrowserSession) {
-        if (clients.remove(client)) onClientDisconnected(client, clients.size)
+        if (clients.remove(client)) onClientDisconnectedCallback?.invoke(client, clients.size)
     }
 
     private inner class ReceiverServer(context: Context) : NanoWSD(PORT) {
@@ -89,6 +181,7 @@ internal class DirectWebServer(
                 "remote", "remote/" -> "www/index.html"
                 "robots.txt" -> "www/robots.txt"
                 "kofi.js" -> "www/kofi.js"
+                "jsqr.js" -> "www/jsqr.js"
                 else -> return newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain; charset=utf-8", "Not found")
             }
             return try {
@@ -117,7 +210,14 @@ internal class DirectWebServer(
             }
             clients.add(this)
             try {
-                send(JSONObject().put("proxy", "tv_connected").put("address", "").put("name", "Audridge").toString())
+                send(
+                    JSONObject()
+                        .put("proxy", "tv_connected")
+                        .put("address", "")
+                        .put("name", "Audridge")
+                        .put("bridgeActive", bridgeActive)
+                        .toString()
+                )
                 sendRemoteState(remoteController.snapshot())
                 val bytes = ByteArrayOutputStream().apply {
                     write(WireProtocol.encodeHandshake())
@@ -130,12 +230,39 @@ internal class DirectWebServer(
                             .put("channels", 0)
                             .put("supportedChannels", org.json.JSONArray().put(2).put(6))
                             .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
+                            .put("bridgeActive", bridgeActive)
                     ))
                 }.toByteArray()
                 send(bytes)
                 writerExecutor.execute(::audioWriteLoop)
-                onStatus("Direct browser connected.")
+                onStatusCallback?.invoke("Direct browser connected.")
             } catch (exception: IOException) {
+                closeQuietly()
+            }
+        }
+
+        fun sendBridgeReady() {
+            try {
+                if (closed.get()) return
+                send(
+                    JSONObject()
+                        .put("proxy", "tv_connected")
+                        .put("address", "")
+                        .put("name", "Audridge")
+                        .put("bridgeActive", true)
+                        .toString()
+                )
+                sendControl(
+                    JSONObject()
+                        .put("type", "status")
+                        .put("state", "ready")
+                        .put("codec", "PCM_S16LE")
+                        .put("sampleRate", WireProtocol.SAMPLE_RATE)
+                        .put("channels", WireProtocol.DEFAULT_CHANNELS)
+                        .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
+                        .put("bridgeActive", true)
+                )
+            } catch (_: IOException) {
                 closeQuietly()
             }
         }
@@ -147,10 +274,56 @@ internal class DirectWebServer(
             }
             try {
                 val command = JSONObject(message.textPayload)
-                if (command.optString("type").startsWith("remote_")) remoteController.command(command)
-                else onControl(this, command)
+                if (command.optString("type").startsWith("remote_")) {
+                    remoteController.command(command)
+                } else {
+                    val handler = onControlCallback
+                    if (handler != null) {
+                        handler(this, command)
+                    } else {
+                        handleIdleControl(command)
+                    }
+                }
             } catch (_: Exception) {
                 sendControl(JSONObject().put("type", "error").put("code", "invalid_message").put("message", "Could not read the browser command."))
+            }
+        }
+
+        private fun handleIdleControl(command: JSONObject) {
+            when (command.optString("type")) {
+                "hello" -> {
+                    val supportedChannels = command.optJSONArray("supportedChannels")
+                    val supportsSixChannels = supportedChannels?.let { values ->
+                        (0 until values.length()).any { values.optInt(it) == WireProtocol.SURROUND_CHANNELS }
+                    } ?: (command.optInt("channels") == WireProtocol.SURROUND_CHANNELS)
+                    setAudioCapabilities(command.optInt("protocolVersion", 1), supportsSixChannels)
+                    sendControl(
+                        JSONObject()
+                            .put("type", "hello_ack")
+                            .put("protocolVersion", WireProtocol.VERSION)
+                            .put("supportedChannels", org.json.JSONArray().put(2).put(6))
+                            .put("state", "waiting_bridge")
+                            .put("bridgeActive", false)
+                    )
+                    sendControl(
+                        JSONObject()
+                            .put("type", "status")
+                            .put("state", "waiting_bridge")
+                            .put("bridgeActive", false)
+                    )
+                }
+                "start" -> sendControl(
+                    JSONObject()
+                        .put("type", "error")
+                        .put("code", "bridge_not_started")
+                        .put("message", "Press Start bridge on the TV first, or tap Open Audridge on TV in the remote below.")
+                )
+                "stop", "status" -> sendControl(
+                    JSONObject()
+                        .put("type", "status")
+                        .put("state", "waiting_bridge")
+                        .put("bridgeActive", false)
+                )
             }
         }
 
@@ -239,12 +412,19 @@ internal class DirectWebServer(
         } else {
             val name = runCatching { android.provider.Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
                 ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
-            val body = JSONObject().put("app", "audridge").put("name", name).put("port", PORT).toString()
+            val body = JSONObject()
+                .put("app", "audridge")
+                .put("name", name)
+                .put("port", PORT)
+                .put("bridgeActive", bridgeActive)
+                .toString()
             NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "application/json; charset=utf-8", body)
         }
+        val requestedHeaders = session.headers["access-control-request-headers"]
         return response.apply {
             addHeader("Access-Control-Allow-Origin", "*")
             addHeader("Access-Control-Allow-Methods", "GET, OPTIONS")
+            if (!requestedHeaders.isNullOrBlank()) addHeader("Access-Control-Allow-Headers", requestedHeaders)
             addHeader("Access-Control-Allow-Private-Network", "true")
             addHeader("Cache-Control", "no-store")
         }

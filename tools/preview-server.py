@@ -25,6 +25,7 @@ ROUTES = {
     "guide": "guide.html",
     "robots.txt": "robots.txt",
     "kofi.js": "kofi.js",
+    "jsqr.js": "jsqr.js",
 }
 
 

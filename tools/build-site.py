@@ -112,5 +112,6 @@ if __name__ == "__main__":
     build("landing.html", "index.html", LANDING)
     build("guide.html", "guide.html", GUIDE)
     build("index.html", "listen.html", LISTEN)
-    shutil.copyfile(os.path.join(WWW, "kofi.js"), os.path.join(SITE, "kofi.js"))
-    print("site/kofi.js")
+    for asset in ("kofi.js", "jsqr.js"):
+        shutil.copyfile(os.path.join(WWW, asset), os.path.join(SITE, asset))
+        print(f"site/{asset}")

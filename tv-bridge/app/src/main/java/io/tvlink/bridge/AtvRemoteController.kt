@@ -1,6 +1,8 @@
 package io.tvlink.bridge
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.BasicConstraints
 import org.bouncycastle.asn1.x509.Extension
@@ -72,13 +74,18 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
     fun setAudioListening(listening: Boolean) { audioListening = listening; syncMute() }
 
     private fun connect() {
-        if (ended.get() || !connecting.compareAndSet(false, true)) return
+        if (ended.get()) return
+        if (connected && remote?.isClosed == false) {
+            broadcast(snapshot())
+            return
+        }
+        if (pairingNeeded && pairing?.isClosed == false) {
+            broadcast(snapshot())
+            return
+        }
+        if (!connecting.compareAndSet(false, true)) return
         try {
-            val host = runCatching {
-                NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
-                    .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
-                    .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }?.hostAddress
-            }.getOrNull() ?: return update("Could not find the TV's Wi-Fi address.")
+            val host = findTvAddress() ?: return update("Could not find the TV's Wi-Fi address.")
             val saved = app.getSharedPreferences(PREFS,0).getString("tv:$host",null)
                 ?.let { runCatching { android.util.Base64.decode(it,0) }.getOrNull() }
             if (saved == null) pair(host) else connectRemote(host,saved)
@@ -87,11 +94,34 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
         }
     }
 
+    private fun findTvAddress(): String? {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java)
+        val network = connectivity?.activeNetwork
+        val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
+        if (capabilities != null &&
+            (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+        ) {
+            val activeIp = connectivity.getLinkProperties(network)?.linkAddresses
+                ?.mapNotNull { it.address as? Inet4Address }
+                ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+                ?.hostAddress
+            if (activeIp != null) return activeIp
+        }
+        return runCatching {
+            NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+                .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
+                .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }?.hostAddress
+        }.getOrNull()
+    }
+
     private fun pair(host: String) {
         update("Approve the remote pairing on your TV.")
+        var socket: SSLSocket? = null
         try {
-            val socket = tls(host,6467); pairing=socket
-            tvCertificate=socket.session.peerCertificates.first().encoded
+            socket = tls(host, 6467)
+            pairing = socket
+            tvCertificate = socket.session.peerCertificates.first().encoded
             frame(socket,pairMessage(10,Proto().s(1,"atvremote").s(2,"Audridge").data()))
             while (!ended.get() && pairing===socket) {
                 val msg=parse(read(socket.inputStream))
@@ -108,7 +138,9 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
                     }
                 }
             }
-        } catch(e:Throwable) { disconnect(e.message?:"Pairing failed.") }
+        } catch(e:Throwable) {
+            if (socket == null || pairing === socket) disconnect(e.message ?: "Pairing failed.")
+        }
     }
 
     private fun submitCode(raw: String) {
@@ -131,15 +163,17 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
 
     private fun connectRemote(host:String, expected:ByteArray) {
         update("Connecting to the TV remote…")
+        var socket: SSLSocket? = null
         try {
-            val socket=tls(host,6466);remote=socket
+            socket = tls(host, 6466)
+            remote = socket
             if(!socket.session.peerCertificates.first().encoded.contentEquals(expected))error("TV remote identity changed. Pair it again.")
             while(!ended.get()&&remote===socket) {
                 val msg=parse(read(socket.inputStream))
                 when {
                     msg.has(1)->{
                         val features=(msg.bytes(1)?.let(::parse)?.n(1)?:FEATURES.toLong())and FEATURES.toLong()
-                        val info=Proto().v(1,1).s(4,"1").s(5,"io.tvlink.bridge").s(6,"0.6.0").data()
+                        val info=Proto().v(1,1).s(4,"1").s(5,"io.tvlink.bridge").s(6,"0.7.0").data()
                         writeRemote(socket,1,Proto().v(1,features).b(2,info).data())
                     }
                     msg.has(2)->writeRemote(socket,2,Proto().v(1,FEATURES).data())
@@ -151,7 +185,9 @@ internal class AtvRemoteController(context: Context, private val broadcast: (JSO
                     msg.has(21)->{val v=msg.bytes(21)?.let(::parse);imeCounter=v?.n(1)?:imeCounter;imeFieldCounter=v?.n(2)?:imeFieldCounter}
                 }
             }
-        }catch(e:Throwable){disconnect(e.message?:"Remote disconnected.")}
+        } catch(e:Throwable) {
+            if (socket == null || remote === socket) disconnect(e.message ?: "Remote disconnected.")
+        }
     }
 
     private fun sendText(text:String) {

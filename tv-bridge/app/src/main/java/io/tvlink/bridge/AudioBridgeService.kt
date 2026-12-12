@@ -112,15 +112,14 @@ class AudioBridgeService : Service() {
             )
             server = tcpServer
             tcpServer.start()
-            val webServer = DirectWebServer(
+            val webServer = BridgeWebHost.attachService(
                 context = applicationContext,
                 onStatus = ::publishStatus,
                 onControl = ::handleControl,
                 onClientDisconnected = { client, receiverCount -> handleClientDisconnected(client, receiverCount) }
             )
             directServer = webServer
-            webServer.start()
-            publishStatus("Direct browser ready on port ${DirectWebServer.PORT}. Open the address shown on this TV.")
+            publishStatus("Bridge running. Scan the QR code or tap Start listening on your phone.")
         } catch (exception: RuntimeException) {
             publishStatus("Could not start audio capture: ${exception.message ?: "initialization failed"}")
             stopSelf()
@@ -442,8 +441,10 @@ class AudioBridgeService : Service() {
         streamingClients.forEach { it.setAudioEnabled(false) }
         streamingClients.clear()
         stopAudioCapture()
-        directServer?.close()
-        directServer = null
+        if (directServer != null) {
+            BridgeWebHost.detachService()
+            directServer = null
+        }
         server?.close()
         server = null
         val oldProjection = projection
@@ -499,10 +500,21 @@ class AudioBridgeService : Service() {
 
     private fun publishStatus(message: String) {
         currentStatus = message
+        val active = BridgeWebHost.serviceActive
+        val listeners = streamingClients.size
+        val connected = BridgeWebHost.connectedClients()
+        val channels = if (captureActive) captureChannels else 0
+        currentStreamingCount = listeners
+        currentConnectedCount = connected
+        currentChannels = channels
         sendBroadcast(
             Intent(ACTION_STATUS)
                 .setPackage(packageName)
                 .putExtra(EXTRA_STATUS, message)
+                .putExtra(EXTRA_BRIDGE_ACTIVE, active)
+                .putExtra(EXTRA_STREAMING_COUNT, listeners)
+                .putExtra(EXTRA_CONNECTED_COUNT, connected)
+                .putExtra(EXTRA_CHANNELS, channels)
         )
     }
 
@@ -513,9 +525,25 @@ class AudioBridgeService : Service() {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_STATUS = "status"
+        const val EXTRA_BRIDGE_ACTIVE = "bridge_active"
+        const val EXTRA_STREAMING_COUNT = "streaming_count"
+        const val EXTRA_CONNECTED_COUNT = "connected_count"
+        const val EXTRA_CHANNELS = "channels"
 
         @Volatile
-        var currentStatus: String = "Ready. Connect your phone to the same Wi-Fi network."
+        var currentStatus: String = "Ready. Open the link on your phone or press Start bridge."
+            private set
+
+        @Volatile
+        var currentStreamingCount: Int = 0
+            private set
+
+        @Volatile
+        var currentConnectedCount: Int = 0
+            private set
+
+        @Volatile
+        var currentChannels: Int = 0
             private set
 
         private const val CHANNEL_ID = "tvlink_audio_bridge"
