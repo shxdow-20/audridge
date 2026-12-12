@@ -140,9 +140,8 @@
     .app-logo.hotstar-wordmark { width: 56px; height: 35px; object-fit: contain; border-radius: 0; }
     .app-shortcut small { max-width: 100%; overflow: hidden; color: #c7d3e5; font-size: .7rem; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
     .app-launch-status { min-height: 1.15em; margin: 9px 1px 0; color: #91a5c1; font-size: .72rem; }
-    .learn-controls-btn { position: absolute; top: 12px; right: 12px; z-index: 4; min-height: 0; padding: 3px 8px 3px 5px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #2b3442; border-radius: 999px; background: #141922e6; color: #9fc0f0; font-size: .66rem; font-weight: 600; line-height: 1.1; }
+    .learn-controls-btn { position: absolute; top: 12px; right: 12px; z-index: 4; width: 24px; height: 24px; min-height: 0; padding: 0; display: grid; place-items: center; border: 1px solid #2b3442; border-radius: 50%; background: #141922e6; color: #9fc0f0; font-size: .72rem; font-weight: 800; line-height: 1; }
     .learn-controls-btn[aria-expanded="true"] { border-color: #4f8dff; color: #e8f1ff; background: #182336; }
-    .learn-controls-btn .info-badge { width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; border: 1px solid currentColor; font-size: .56rem; font-weight: 800; line-height: 1; }
     .learn-controls-tip { position: absolute; top: 42px; left: 12px; right: 12px; z-index: 5; margin: 0; padding: 10px 12px; border: 1px solid #2b3545; border-radius: 12px; background: #101621f2; box-shadow: 0 12px 28px #000a; color: #b8c8df; font-size: .76rem; line-height: 1.45; }
     .key { min-height: 55px; padding: 6px; display: grid; place-items: center; gap: 1px; color: #eaf2ff; background: #181c23; border: 1px solid #343a44; border-radius: 12px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
     .key .symbol { font-size: 1.12rem; line-height: 1; }
@@ -307,7 +306,7 @@
       <div id="remoteControls" class="controls" hidden>
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad for OK, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
-          <button id="learnControlsBtn" class="learn-controls-btn" type="button" aria-expanded="false" aria-controls="learnControlsTip"><span class="info-badge" aria-hidden="true">i</span><span>Learn controls</span></button>
+          <button id="learnControlsBtn" class="learn-controls-btn" type="button" aria-expanded="false" aria-controls="learnControlsTip" aria-label="Learn controls" title="Learn controls">i</button>
           <div id="learnControlsTip" class="learn-controls-tip" hidden>Swipe anywhere on the pad to move, tap the pad for OK or use the edge arrows (hold to repeat), and draw a circle clockwise or counter-clockwise to seek.</div>
           <button class="key touch-key touch-up remote-key" data-key="19" aria-label="Up" title="Up">↑</button>
           <button class="key touch-key touch-left remote-key" data-key="21" aria-label="Left" title="Left">←</button>
