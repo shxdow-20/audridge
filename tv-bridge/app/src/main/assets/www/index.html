@@ -128,7 +128,7 @@
     .pair-row button { flex: 0 0 auto; }
     .controls { margin-top: 16px; }
     .launch { width: 100%; margin: 0 0 14px; }
-    .app-launcher { margin: 0 0 16px; padding: 14px; border: 1px solid #252d3a; border-radius: 14px; background: linear-gradient(145deg, #111722, #0b0d12); }
+    .app-launcher { margin: 16px 0 0; padding: 14px; border: 1px solid #252d3a; border-radius: 14px; background: linear-gradient(145deg, #111722, #0b0d12); }
     .app-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 0; }
     .app-section-head h3 { margin: 0; font-size: .94rem; }
     .app-section-head span { color: #8ea3c0; font-size: .7rem; }
@@ -305,18 +305,6 @@
       </div>
       <div id="remoteControls" class="controls" hidden>
         <button id="startBridge" class="primary launch" type="button">Open Audridge on TV</button>
-        <section class="app-launcher" aria-label="TV app shortcuts">
-          <div class="app-section-head"><h3>Open an app</h3><span>One tap to launch</span></div>
-          <div class="app-grid">
-            <button class="app-shortcut" type="button" data-app-market="hotstar" data-app-name="JioHotstar" data-app-link="hotstar://www.hotstar.com" data-international-name="Disney+ Hotstar" data-international-logo="https://upload.wikimedia.org/wikipedia/commons/1/1e/Disney%2B_Hotstar_logo.svg" aria-label="Open JioHotstar on TV"><img class="app-logo hotstar" src="https://play-lh.googleusercontent.com/02xiO0ptbXjD8NR3sbS2StP1P9aytDN56dDR15zqM_i66Vwq5W_hD-98CoFxvRVoUS4uV_xMSv-iQh3nQFeDeQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>JioHotstar</small></button>
-            <button class="app-shortcut" type="button" data-app-name="Sony LIV" data-app-link="sonyliv://" aria-label="Open Sony LIV on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/_nY78v_nwwODXHZqwAlpnfpjCK1CgkBgjmwMudmmr_3wujgSyOd8rbzWGrGivSgSJS5qvrFA16LFxtRYZsvTvQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Sony LIV</small></button>
-            <button class="app-shortcut" type="button" data-app-name="Netflix" data-app-link="netflix://" aria-label="Open Netflix on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/fXVS45nukV1x9PYVSKHkCQK0QGCOishIvAOxIZS3sgRem8HS7l9l94_Ggj-WZPrTLePRdNYN4pp4SPAQL7oS0PU=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Netflix</small></button>
-            <button class="app-shortcut" type="button" data-app-name="YouTube" data-app-link="https://www.youtube.com" aria-label="Open YouTube on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/QNmuZQc9I6Zbe3mWnSr0hycnENqGFCI5p3yE29Hkxtf22T0IWS6zTrpxULLyyjWpB7ONAXDsDQXnXcVWokl3eg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>YouTube</small></button>
-            <button class="app-shortcut" type="button" data-app-name="Spotify" data-app-link="spotify://" aria-label="Open Spotify on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/IzQgYCcnCFCD08GR-3bdtcT8xzOvrNkC84avGT5CwTX2VIqmTmKKJcP_Cd4JoBOdmCMlTndlOzV6hrthg2fOWA=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Spotify</small></button>
-            <button class="app-shortcut" type="button" data-app-name="Prime Video" data-app-link="https://app.primevideo.com" aria-label="Open Prime Video on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/qyXqjzPggunbifX0ODhCehdy4ei0F90u0N3f4pPk8NhgCZD75dH8bdQYPROGRVlTVOs8B8JAT58X6ImMZv5ugHg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Prime Video</small></button>
-          </div>
-          <p id="appLaunchStatus" class="app-launch-status" role="status" aria-live="polite">Choose an app to open it on your TV.</p>
-        </section>
         <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Tap or swipe</span></div>
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad for OK, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
@@ -355,6 +343,18 @@
           <button id="sendText" class="secondary" type="button">Send</button>
         </div>
         -->
+        <section class="app-launcher" aria-label="TV app shortcuts">
+          <div class="app-section-head"><h3>Open an app</h3><span>One tap to launch</span></div>
+          <div class="app-grid">
+            <button class="app-shortcut" type="button" data-app-market="hotstar" data-app-name="JioHotstar" data-app-link="hotstar://www.hotstar.com" data-international-name="Disney+ Hotstar" data-international-logo="https://upload.wikimedia.org/wikipedia/commons/1/1e/Disney%2B_Hotstar_logo.svg" aria-label="Open JioHotstar on TV"><img class="app-logo hotstar" src="https://play-lh.googleusercontent.com/02xiO0ptbXjD8NR3sbS2StP1P9aytDN56dDR15zqM_i66Vwq5W_hD-98CoFxvRVoUS4uV_xMSv-iQh3nQFeDeQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>JioHotstar</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Sony LIV" data-app-link="sonyliv://" aria-label="Open Sony LIV on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/_nY78v_nwwODXHZqwAlpnfpjCK1CgkBgjmwMudmmr_3wujgSyOd8rbzWGrGivSgSJS5qvrFA16LFxtRYZsvTvQ=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Sony LIV</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Netflix" data-app-link="netflix://" aria-label="Open Netflix on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/fXVS45nukV1x9PYVSKHkCQK0QGCOishIvAOxIZS3sgRem8HS7l9l94_Ggj-WZPrTLePRdNYN4pp4SPAQL7oS0PU=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Netflix</small></button>
+            <button class="app-shortcut" type="button" data-app-name="YouTube" data-app-link="https://www.youtube.com" aria-label="Open YouTube on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/QNmuZQc9I6Zbe3mWnSr0hycnENqGFCI5p3yE29Hkxtf22T0IWS6zTrpxULLyyjWpB7ONAXDsDQXnXcVWokl3eg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>YouTube</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Spotify" data-app-link="spotify://" aria-label="Open Spotify on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/IzQgYCcnCFCD08GR-3bdtcT8xzOvrNkC84avGT5CwTX2VIqmTmKKJcP_Cd4JoBOdmCMlTndlOzV6hrthg2fOWA=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Spotify</small></button>
+            <button class="app-shortcut" type="button" data-app-name="Prime Video" data-app-link="https://app.primevideo.com" aria-label="Open Prime Video on TV"><img class="app-logo" src="https://play-lh.googleusercontent.com/qyXqjzPggunbifX0ODhCehdy4ei0F90u0N3f4pPk8NhgCZD75dH8bdQYPROGRVlTVOs8B8JAT58X6ImMZv5ugHg=w240-h480" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"><small>Prime Video</small></button>
+          </div>
+          <p id="appLaunchStatus" class="app-launch-status" role="status" aria-live="polite">Choose an app to open it on your TV.</p>
+        </section>
         <details class="custom-app"><summary>Open another app link</summary><div class="remote-form">
           <input id="appLink" type="text" autocomplete="off" autocapitalize="off" placeholder="Paste a TV app link">
           <button id="openApp" class="secondary" type="button">Open</button>
