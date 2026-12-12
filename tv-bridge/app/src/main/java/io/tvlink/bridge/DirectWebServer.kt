@@ -79,7 +79,7 @@ internal class DirectWebServer(
 
     private val clients = ConcurrentHashMap.newKeySet<BrowserSession>()
     private val writerExecutor: ExecutorService = Executors.newCachedThreadPool()
-    private val remoteController = AtvRemoteController(context.applicationContext) { state ->
+    private val remoteController = TvControlController(context.applicationContext) { state ->
         clients.forEach { it.sendRemoteState(state) }
     }
     private val server = ReceiverServer(context.applicationContext)
@@ -277,7 +277,7 @@ internal class DirectWebServer(
             try {
                 val command = JSONObject(message.textPayload)
                 if (command.optString("type").startsWith("remote_")) {
-                    remoteController.command(command)
+                    remoteController.command(command) { reply -> sendRemoteState(reply) }
                 } else {
                     val handler = onControlCallback
                     if (handler != null) {

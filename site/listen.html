@@ -291,7 +291,7 @@
       <div class="remote-top">
         <div class="section-head" style="margin:0">
           <span class="step">02</span>
-          <div><h2>TV remote</h2><p class="subhead">Pair once to control the TV from your phone.</p></div>
+          <div><h2>TV remote</h2><p class="subhead">Control TV volume, playback, and apps directly.</p></div>
         </div>
         <button id="remoteConnect" class="secondary" type="button" disabled>Connect remote</button>
       </div>
@@ -317,7 +317,8 @@
           </div>
           <p id="appLaunchStatus" class="app-launch-status" role="status" aria-live="polite">Choose an app to open it on your TV.</p>
         </section>
-        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Tap or swipe</span></div>
+        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Playback &amp; navigation</span></div>
+        <!-- D-pad touchpad disabled: Android TV Remote port 6466 blocks same-TV connections on BRAVIA.
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad to select, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
           <button class="key touch-key touch-up remote-key" data-key="19" aria-label="Up" title="Up">↑</button>
@@ -326,6 +327,11 @@
           <button class="key touch-key touch-down remote-key" data-key="20" aria-label="Down" title="Down">↓</button>
         </div>
         <p class="touchpad-hint">Swipe to move · tap an arrow or the pad to select · clockwise to seek forward, counterclockwise to rewind</p>
+        -->
+        <div id="accessibilityNote" class="pairing" hidden>
+          <p>To use <strong>Back</strong>, <strong>Home</strong>, and <strong>Power</strong>, enable <strong>Audridge</strong> in TV Settings → Accessibility.</p>
+          <button id="enableAccessibility" class="secondary" type="button" style="width:100%">Open Accessibility settings on TV</button>
+        </div>
         <div class="key-row">
           <button class="key remote-key" data-key="4" aria-label="Back"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h9a7 7 0 0 1 7 7v3"/></svg></span><small>Back</small></button>
           <button id="homeKey" class="key remote-key" data-key="3" aria-label="Home"><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-5h6v5"/></svg></span><small>Home</small></button>
@@ -345,10 +351,12 @@
         </div>
         <label class="toggle"><input id="autoMute" type="checkbox" checked> Mute TV speakers while listening</label>
         <p id="currentApp" class="hint" hidden></p>
+        <!-- Text input disabled without Android TV Remote port 6466.
         <div class="remote-form">
           <input id="tvText" type="text" autocomplete="off" placeholder="Type on TV">
           <button id="sendText" class="secondary" type="button">Send</button>
         </div>
+        -->
         <details class="custom-app"><summary>Open another app link</summary><div class="remote-form">
           <input id="appLink" type="text" autocomplete="off" autocapitalize="off" placeholder="Paste a TV app link">
           <button id="openApp" class="secondary" type="button">Open</button>
@@ -1119,6 +1127,8 @@
             connectButton.disabled = false;
           } else if (message.type === "remote_state") {
             updateRemote(message);
+          } else if (message.type === "app_launch_result") {
+            document.querySelector("#appLaunchStatus").textContent = message.message || (message.ok ? "Opened on your TV." : "Could not open on TV.");
           }
           return;
         }
@@ -1151,8 +1161,10 @@
       syncRemoteCardVisibility();
       remoteControls.hidden = !connected;
       pairingEl.hidden = !message.pairingNeeded;
+      const accessibilityNote = document.querySelector("#accessibilityNote");
+      if (accessibilityNote) accessibilityNote.hidden = !connected || Boolean(message.accessibilityEnabled);
       remoteConnectButton.disabled = false;
-      remoteConnectButton.textContent = connected ? "Disconnect" : (message.pairingNeeded ? "Retry" : "Reconnect");
+      remoteConnectButton.textContent = connected ? "Refresh" : (message.pairingNeeded ? "Retry" : "Reconnect");
       remoteStatus(message.status || (connected ? `Connected to ${message.name || tvName}.` : "Remote disconnected."), connected ? "good" : "");
       if (message.pairingNeeded && wasPairingHidden) {
         try { pairCodeInput.focus(); } catch {}
@@ -1461,19 +1473,9 @@
     }
 
     function connectRemote() {
-      if (remoteConnected) {
-        sendRemote({ type: "remote_disconnect" });
-        remoteConnected = false;
-        remoteConnectPending = false;
-        syncRemoteCardVisibility();
-        remoteControls.hidden = true;
-        remoteConnectButton.textContent = "Connect remote";
-        remoteStatus("Remote disconnected.");
-      } else {
-        remoteConnectPending = true;
-        sendRemote({ type: "remote_connect" });
-        remoteStatus("Connecting to the TV remote…");
-      }
+      remoteConnectPending = true;
+      sendRemote({ type: "remote_connect" });
+      if (!remoteConnected) remoteStatus("Connecting to the TV controls…");
     }
 
     function setupKey(button) {
@@ -1655,7 +1657,9 @@
       pad.addEventListener("pointerup", finishGesture);
       pad.addEventListener("pointercancel", () => { gesture = null; });
     }
+    /* D-pad touchpad disabled: Android TV Remote port 6466 blocks same-TV connections on BRAVIA.
     setupTouchpadGestures(sendRemote);
+    */
 
     connectButton.addEventListener("click", connect);
     startButton.addEventListener("click", startAudio);
@@ -1674,6 +1678,10 @@
     });
     pairCodeInput.addEventListener("input", () => { pairCodeInput.value = pairCodeInput.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 6); });
     document.querySelector("#startBridge").addEventListener("click", () => sendRemote({ type: "remote_launch", link: "audridge://bridge/start" }));
+    document.querySelector("#enableAccessibility")?.addEventListener("click", () => {
+      sendRemote({ type: "remote_launch", link: "audridge://accessibility" });
+    });
+    /*
     document.querySelector("#sendText").addEventListener("click", () => {
       const field = document.querySelector("#tvText");
       if (!field.value) return;
@@ -1683,6 +1691,7 @@
     document.querySelector("#tvText").addEventListener("keydown", (event) => {
       if (event.key === "Enter") document.querySelector("#sendText").click();
     });
+    */
     document.querySelector("#openApp").addEventListener("click", () => {
       const field = document.querySelector("#appLink");
       if (field.value.trim()) sendRemote({ type: "remote_launch", link: field.value.trim() });

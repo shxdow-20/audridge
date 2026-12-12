@@ -18,4 +18,5 @@
     <string name="notification_title">Audridge is running</string>
     <string name="notification_text">Waiting for a phone on the local network.</string>
     <string name="notification_stop">Stop</string>
+    <string name="accessibility_service_description">Allows the Audridge phone remote to press Back, Home, and open the TV power menu.</string>
 </resources>
