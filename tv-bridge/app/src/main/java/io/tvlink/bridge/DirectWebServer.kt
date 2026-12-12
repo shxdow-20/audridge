@@ -79,6 +79,9 @@ internal class DirectWebServer(
 
     private val clients = ConcurrentHashMap.newKeySet<BrowserSession>()
     private val writerExecutor: ExecutorService = Executors.newCachedThreadPool()
+    private val pingExecutor = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "Audridge-ws-ping").apply { isDaemon = true }
+    }
     private val remoteController = TvControlController(context.applicationContext) { state ->
         clients.forEach { it.sendRemoteState(state) }
     }
@@ -128,6 +131,12 @@ internal class DirectWebServer(
             // A read timeout on the accepted socket is also applied to upgraded WebSockets.
             // The library's 5 s default therefore drops an otherwise healthy idle browser.
             server.start(0, false)
+            pingExecutor.scheduleWithFixedDelay(
+                { clients.forEach { it.sendKeepalivePing() } },
+                15,
+                15,
+                TimeUnit.SECONDS
+            )
             onStatusCallback?.invoke("Browser receiver ready on port $PORT.")
         } catch (exception: IOException) {
             started.set(false)
@@ -137,6 +146,7 @@ internal class DirectWebServer(
 
     fun close() {
         if (started.getAndSet(false)) server.stop()
+        pingExecutor.shutdownNow()
         clients.toList().forEach { it.closeQuietly() }
         remoteController.close()
         writerExecutor.shutdownNow()
@@ -203,7 +213,51 @@ internal class DirectWebServer(
         private val audioEnabled = AtomicBoolean(false)
         private val audioQueue = ArrayBlockingQueue<AudioPacket>(AUDIO_QUEUE_CAPACITY)
         private val sequence = AtomicLong(0)
+        private val sendLock = Any()
         @Volatile private var supportsSurroundPcm = false
+
+        private fun safeSendText(text: String) {
+            if (closed.get()) return
+            runCatching {
+                writerExecutor.execute {
+                    if (closed.get()) return@execute
+                    try {
+                        synchronized(sendLock) {
+                            if (!closed.get()) send(text)
+                        }
+                    } catch (_: Throwable) {
+                        closeQuietly()
+                    }
+                }
+            }
+        }
+
+        private fun safeSendBinary(bytes: ByteArray) {
+            if (closed.get()) return
+            runCatching {
+                writerExecutor.execute {
+                    if (closed.get()) return@execute
+                    try {
+                        synchronized(sendLock) {
+                            if (!closed.get()) send(bytes)
+                        }
+                    } catch (_: Throwable) {
+                        closeQuietly()
+                    }
+                }
+            }
+        }
+
+        fun sendKeepalivePing() {
+            if (closed.get()) return
+            try {
+                synchronized(sendLock) {
+                    if (!closed.get()) ping(ByteArray(0))
+                }
+            } catch (_: Throwable) {
+                closeQuietly()
+            }
+        }
 
         override fun onOpen() {
             if (!isAudioPath) {
@@ -212,61 +266,58 @@ internal class DirectWebServer(
             }
             clients.add(this)
             try {
-                send(
-                    JSONObject()
-                        .put("proxy", "tv_connected")
-                        .put("address", "")
-                        .put("name", "Audridge")
-                        .put("bridgeActive", bridgeActive)
-                        .toString()
-                )
-                sendRemoteState(remoteController.snapshot())
-                val bytes = ByteArrayOutputStream().apply {
-                    write(WireProtocol.encodeHandshake())
-                    write(WireProtocol.encodeControl(
+                synchronized(sendLock) {
+                    send(
                         JSONObject()
-                            .put("type", "hello")
-                            .put("protocolVersion", WireProtocol.VERSION)
-                            .put("codec", "PCM_S16LE")
-                            .put("sampleRate", WireProtocol.SAMPLE_RATE)
-                            .put("channels", 0)
-                            .put("supportedChannels", org.json.JSONArray().put(2).put(6))
-                            .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
+                            .put("proxy", "tv_connected")
+                            .put("address", "")
+                            .put("name", "Audridge")
                             .put("bridgeActive", bridgeActive)
-                    ))
-                }.toByteArray()
-                send(bytes)
+                            .toString()
+                    )
+                    send(remoteController.snapshot().toString())
+                    val bytes = ByteArrayOutputStream().apply {
+                        write(WireProtocol.encodeHandshake())
+                        write(WireProtocol.encodeControl(
+                            JSONObject()
+                                .put("type", "hello")
+                                .put("protocolVersion", WireProtocol.VERSION)
+                                .put("codec", "PCM_S16LE")
+                                .put("sampleRate", WireProtocol.SAMPLE_RATE)
+                                .put("channels", 0)
+                                .put("supportedChannels", org.json.JSONArray().put(2).put(6))
+                                .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
+                                .put("bridgeActive", bridgeActive)
+                        ))
+                    }.toByteArray()
+                    send(bytes)
+                }
                 writerExecutor.execute(::audioWriteLoop)
                 onStatusCallback?.invoke("Direct browser connected.")
-            } catch (exception: IOException) {
+            } catch (_: Throwable) {
                 closeQuietly()
             }
         }
 
         fun sendBridgeReady() {
-            try {
-                if (closed.get()) return
-                send(
-                    JSONObject()
-                        .put("proxy", "tv_connected")
-                        .put("address", "")
-                        .put("name", "Audridge")
-                        .put("bridgeActive", true)
-                        .toString()
-                )
-                sendControl(
-                    JSONObject()
-                        .put("type", "status")
-                        .put("state", "ready")
-                        .put("codec", "PCM_S16LE")
-                        .put("sampleRate", WireProtocol.SAMPLE_RATE)
-                        .put("channels", WireProtocol.DEFAULT_CHANNELS)
-                        .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
-                        .put("bridgeActive", true)
-                )
-            } catch (_: IOException) {
-                closeQuietly()
-            }
+            safeSendText(
+                JSONObject()
+                    .put("proxy", "tv_connected")
+                    .put("address", "")
+                    .put("name", "Audridge")
+                    .put("bridgeActive", true)
+                    .toString()
+            )
+            sendControl(
+                JSONObject()
+                    .put("type", "status")
+                    .put("state", "ready")
+                    .put("codec", "PCM_S16LE")
+                    .put("sampleRate", WireProtocol.SAMPLE_RATE)
+                    .put("channels", WireProtocol.DEFAULT_CHANNELS)
+                    .put("bitsPerSample", WireProtocol.BITS_PER_SAMPLE)
+                    .put("bridgeActive", true)
+            )
         }
 
         override fun onMessage(message: NanoWSD.WebSocketFrame) {
@@ -351,19 +402,11 @@ internal class DirectWebServer(
             else WireProtocol.DEFAULT_CHANNELS
 
         override fun sendControl(value: JSONObject) {
-            try {
-                if (!closed.get()) send(WireProtocol.encodeControl(value))
-            } catch (_: IOException) {
-                closeQuietly()
-            }
+            safeSendBinary(WireProtocol.encodeControl(value))
         }
 
         fun sendRemoteState(value: JSONObject) {
-            try {
-                if (!closed.get()) send(value.toString())
-            } catch (_: IOException) {
-                closeQuietly()
-            }
+            safeSendText(value.toString())
         }
 
         override fun setAudioEnabled(enabled: Boolean) {
@@ -382,10 +425,19 @@ internal class DirectWebServer(
         }
 
         fun closeQuietly() {
-            try {
-                close(NanoWSD.WebSocketFrame.CloseCode.NormalClosure, "Connection closed", false)
-            } catch (_: IOException) {
-                if (closed.compareAndSet(false, true)) removeClient(this)
+            if (!closed.compareAndSet(false, true)) return
+            audioEnabled.set(false)
+            audioQueue.clear()
+            removeClient(this)
+            runCatching {
+                writerExecutor.execute {
+                    try {
+                        synchronized(sendLock) {
+                            close(NanoWSD.WebSocketFrame.CloseCode.NormalClosure, "Connection closed", false)
+                        }
+                    } catch (_: Throwable) {
+                    }
+                }
             }
         }
 
@@ -393,11 +445,16 @@ internal class DirectWebServer(
             try {
                 while (!closed.get()) {
                     val packet = audioQueue.poll(250, TimeUnit.MILLISECONDS) ?: continue
-                    if (audioEnabled.get() && !closed.get()) send(WireProtocol.encodeAudio(packet.sequence, packet.timestampNanos, packet.pcm))
+                    if (audioEnabled.get() && !closed.get()) {
+                        val encoded = WireProtocol.encodeAudio(packet.sequence, packet.timestampNanos, packet.pcm)
+                        synchronized(sendLock) {
+                            if (audioEnabled.get() && !closed.get()) send(encoded)
+                        }
+                    }
                 }
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
-            } catch (_: IOException) {
+            } catch (_: Throwable) {
                 closeQuietly()
             }
         }

@@ -166,6 +166,7 @@
     .touch-key { position: relative; z-index: 3; align-self: center; justify-self: center; width: 58px; height: 58px; min-height: 58px; padding: 0; display: grid; place-items: center; color: #eaf2ff; background: #1b222d; border: 1px solid #3b4655; border-radius: 18px; box-shadow: 0 3px 9px #0007; font-size: 1.5rem; }
     .touch-up { grid-row: 1; grid-column: 2; }
     .touch-left { grid-row: 2; grid-column: 1; }
+    .touch-ok { grid-row: 2; grid-column: 2; font-size: .95rem; font-weight: 800; background: #1d3252; border-color: #4d8dff; }
     .touch-right { grid-row: 2; grid-column: 3; }
     .touch-down { grid-row: 3; grid-column: 2; }
     .touchpad-hint { margin: 9px 0 13px; color: #9ba9bf; font-size: .76rem; text-align: center; }
@@ -317,19 +318,18 @@
           </div>
           <p id="appLaunchStatus" class="app-launch-status" role="status" aria-live="polite">Choose an app to open it on your TV.</p>
         </section>
-        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Playback &amp; navigation</span></div>
-        <!-- D-pad touchpad disabled: Android TV Remote port 6466 blocks same-TV connections on BRAVIA.
-        <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad to select, or draw a circle to seek.">
+        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Tap or swipe</span></div>
+        <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or OK to select, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
           <button class="key touch-key touch-up remote-key" data-key="19" aria-label="Up" title="Up">↑</button>
           <button class="key touch-key touch-left remote-key" data-key="21" aria-label="Left" title="Left">←</button>
+          <button class="key touch-key touch-ok remote-key" data-key="23" aria-label="OK" title="OK">OK</button>
           <button class="key touch-key touch-right remote-key" data-key="22" aria-label="Right" title="Right">→</button>
           <button class="key touch-key touch-down remote-key" data-key="20" aria-label="Down" title="Down">↓</button>
         </div>
-        <p class="touchpad-hint">Swipe to move · tap an arrow or the pad to select · clockwise to seek forward, counterclockwise to rewind</p>
-        -->
+        <p class="touchpad-hint">Tap Up/Down/Left/Right/OK or swipe · clockwise to seek forward, counterclockwise to rewind</p>
         <div id="accessibilityNote" class="pairing" hidden>
-          <p>To use <strong>Back</strong>, <strong>Home</strong>, and <strong>Power</strong>, enable <strong>Audridge</strong> in TV Settings → Accessibility.</p>
+          <p>To use <strong>D-pad</strong>, <strong>OK</strong>, <strong>Back</strong>, <strong>Home</strong>, and <strong>Power</strong>, enable <strong>Audridge</strong> in TV Settings → Accessibility.</p>
           <button id="enableAccessibility" class="secondary" type="button" style="width:100%">Open Accessibility settings on TV</button>
         </div>
         <div class="key-row">
@@ -870,6 +870,8 @@
     let lastUiUpdate = 0;
     let mediaSessionConfigured = false;
     let audioArrivalTimer;
+    let reconnectTimer = 0;
+    let reconnectAttempts = 0;
 
     function readStoredFlag(key) {
       try { return localStorage.getItem(key) === "1"; } catch { return false; }
@@ -1075,13 +1077,30 @@
       batchFrames = 0;
     }
 
+    function scheduleReconnect() {
+      if (PUBLIC_SITE || reconnectTimer) return;
+      if (document.visibilityState === "hidden") return;
+      const delay = Math.min(8000, Math.round(900 * Math.pow(1.6, reconnectAttempts)));
+      reconnectAttempts++;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = 0;
+        if (!socket || socket.readyState === WebSocket.CLOSED) connect();
+      }, delay);
+    }
+
     function connect() {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = 0;
       const address = location.hostname;
       if (!address) {
         status("Open this page using the address shown on your TV.", "bad");
         return;
       }
-      socket?.close();
+      if (socket) {
+        socket.onclose = null;
+        socket.onerror = null;
+        try { socket.close(); } catch {}
+      }
       resetStream();
       remoteConnected = false;
       remoteControls.hidden = true;
@@ -1097,6 +1116,7 @@
       socket = new WebSocket(wsUrl);
       socket.binaryType = "arraybuffer";
       socket.onopen = () => {
+        reconnectAttempts = 0;
         connectButton.disabled = true;
         connectButton.textContent = "Connected";
         remoteConnectButton.disabled = false;
@@ -1134,7 +1154,7 @@
         }
         appendTvData(new Uint8Array(event.data));
       };
-      socket.onerror = () => status("Connection failed. Check that Audridge is open on the TV and on the same Wi-Fi.", "bad");
+      socket.onerror = () => status("Connection interrupted. Reconnecting…", "bad");
       socket.onclose = () => {
         stopScheduledAudio();
         connectButton.disabled = false;
@@ -1148,8 +1168,9 @@
         remoteConnectPending = false;
         syncRemoteCardVisibility();
         canStart = false;
-        remoteStatus("Disconnected from the TV.");
-        if (!statusEl.classList.contains("bad")) status("Disconnected from the TV.");
+        remoteStatus("Disconnected from the TV. Reconnecting…");
+        if (!statusEl.classList.contains("bad")) status("Disconnected from the TV. Reconnecting…");
+        scheduleReconnect();
       };
     }
 
@@ -1161,6 +1182,11 @@
       syncRemoteCardVisibility();
       remoteControls.hidden = !connected;
       pairingEl.hidden = !message.pairingNeeded;
+      const dpadAvailable = message.dpadEnabled !== false;
+      const touchpadEl = document.querySelector("#touchpad");
+      const touchpadHintEl = document.querySelector(".touchpad-hint");
+      if (touchpadEl) touchpadEl.hidden = !dpadAvailable;
+      if (touchpadHintEl) touchpadHintEl.hidden = !dpadAvailable;
       const accessibilityNote = document.querySelector("#accessibilityNote");
       if (accessibilityNote) accessibilityNote.hidden = !connected || Boolean(message.accessibilityEnabled);
       remoteConnectButton.disabled = false;
@@ -1361,10 +1387,20 @@
       } catch {}
     }
 
+    function resumeConnection() {
+      if (!PUBLIC_SITE && (!socket || socket.readyState === WebSocket.CLOSED)) {
+        reconnectAttempts = 0;
+        connect();
+      }
+      if (audioContext?.state === "suspended" && socket?.readyState === WebSocket.OPEN) {
+        audioContext.resume().then(() => status("Audio playback resumed.", "good")).catch(() => {});
+      }
+    }
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible" || !audioContext || socket?.readyState !== WebSocket.OPEN) return;
-      if (audioContext.state === "suspended") audioContext.resume().then(() => status("Audio playback resumed.", "good")).catch(() => {});
+      if (document.visibilityState === "visible") resumeConnection();
     });
+    window.addEventListener("pageshow", resumeConnection);
+    window.addEventListener("online", resumeConnection);
 
     function playPcm(body) {
       if (!audioContext || body.byteLength < 16) return;
@@ -1657,9 +1693,7 @@
       pad.addEventListener("pointerup", finishGesture);
       pad.addEventListener("pointercancel", () => { gesture = null; });
     }
-    /* D-pad touchpad disabled: Android TV Remote port 6466 blocks same-TV connections on BRAVIA.
     setupTouchpadGestures(sendRemote);
-    */
 
     connectButton.addEventListener("click", connect);
     startButton.addEventListener("click", startAudio);

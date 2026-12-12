@@ -92,6 +92,7 @@ internal class TvControlController(
         .put("connected", true)
         .put("pairingNeeded", false)
         .put("accessibilityEnabled", AudridgeAccessibilityService.isEnabled)
+        .put("dpadEnabled", AudridgeAccessibilityService.supportsDpad)
         .put("volume", currentVolume())
 
     fun setAudioListening(listening: Boolean) {
@@ -101,14 +102,22 @@ internal class TvControlController(
     }
 
     private fun connectedStatus(): String =
-        if (AudridgeAccessibilityService.isEnabled) {
+        if (AudridgeAccessibilityService.supportsDpad) {
+            "Connected directly to $tvName (D-pad, Back, Home, volume & apps ready)."
+        } else if (AudridgeAccessibilityService.isEnabled) {
             "Connected directly to $tvName."
         } else {
-            "Volume, playback & apps ready. Enable Audridge in TV Accessibility for Back & Home."
+            "Volume, playback & apps ready. Enable Audridge in TV Accessibility for D-pad, Back & Home."
         }
 
     private fun handleKey(key: Int) {
         when (key) {
+            KeyEvent.KEYCODE_DPAD_UP -> performAccessibility("Up") { it.performDpadUp() }
+            KeyEvent.KEYCODE_DPAD_DOWN -> performAccessibility("Down") { it.performDpadDown() }
+            KeyEvent.KEYCODE_DPAD_LEFT -> performAccessibility("Left") { it.performDpadLeft() }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> performAccessibility("Right") { it.performDpadRight() }
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER -> performAccessibility("OK") { it.performDpadCenter() }
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                 broadcast(snapshot())
@@ -128,27 +137,17 @@ internal class TvControlController(
             KeyEvent.KEYCODE_MEDIA_PREVIOUS,
             KeyEvent.KEYCODE_MEDIA_REWIND,
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> dispatchMediaKey(key)
-            KeyEvent.KEYCODE_BACK -> {
-                val service = AudridgeAccessibilityService.instance
-                if (service == null || !service.performBack()) {
-                    status = "Enable Audridge in TV Settings > Accessibility to use Back."
-                    broadcast(snapshot())
-                }
-            }
-            KeyEvent.KEYCODE_HOME -> {
-                val service = AudridgeAccessibilityService.instance
-                if (service == null || !service.performHome()) {
-                    status = "Enable Audridge in TV Settings > Accessibility to use Home."
-                    broadcast(snapshot())
-                }
-            }
-            KeyEvent.KEYCODE_POWER -> {
-                val service = AudridgeAccessibilityService.instance
-                if (service == null || !service.performPowerMenu()) {
-                    status = "Enable Audridge in TV Settings > Accessibility for the Power menu."
-                    broadcast(snapshot())
-                }
-            }
+            KeyEvent.KEYCODE_BACK -> performAccessibility("Back") { it.performBack() }
+            KeyEvent.KEYCODE_HOME -> performAccessibility("Home") { it.performHome() }
+            KeyEvent.KEYCODE_POWER -> performAccessibility("Power menu") { it.performPowerMenu() }
+        }
+    }
+
+    private inline fun performAccessibility(label: String, action: (AudridgeAccessibilityService) -> Boolean) {
+        val service = AudridgeAccessibilityService.instance
+        if (service == null || !action(service)) {
+            status = "Enable Audridge in TV Settings > Accessibility to use $label."
+            broadcast(snapshot())
         }
     }
 

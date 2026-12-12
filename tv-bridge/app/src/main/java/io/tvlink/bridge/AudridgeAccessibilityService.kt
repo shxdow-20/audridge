@@ -1,11 +1,13 @@
 package io.tvlink.bridge
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Optional Android AccessibilityService that provides Back, Home, and Power-menu
- * actions for the browser remote without requiring Android TV Remote port 6466.
+ * Optional Android AccessibilityService that provides Back, Home, Power-menu,
+ * and (on Android 13+) D-pad Up/Down/Left/Right/OK navigation actions for the
+ * browser remote without requiring Android TV Remote port 6466.
  */
 class AudridgeAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
@@ -36,6 +38,21 @@ class AudridgeAccessibilityService : AccessibilityService() {
 
     fun performPowerMenu(): Boolean = performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
 
+    fun performDpadUp(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && performGlobalAction(GLOBAL_ACTION_DPAD_UP)
+
+    fun performDpadDown(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && performGlobalAction(GLOBAL_ACTION_DPAD_DOWN)
+
+    fun performDpadLeft(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && performGlobalAction(GLOBAL_ACTION_DPAD_LEFT)
+
+    fun performDpadRight(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && performGlobalAction(GLOBAL_ACTION_DPAD_RIGHT)
+
+    fun performDpadCenter(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && performGlobalAction(GLOBAL_ACTION_DPAD_CENTER)
+
     companion object {
         @Volatile
         var instance: AudridgeAccessibilityService? = null
@@ -46,5 +63,8 @@ class AudridgeAccessibilityService : AccessibilityService() {
 
         val isEnabled: Boolean
             get() = instance != null
+
+        val supportsDpad: Boolean
+            get() = Build.VERSION.SDK_INT >= 33 && instance != null
     }
 }
