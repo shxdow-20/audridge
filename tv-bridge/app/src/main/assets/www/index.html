@@ -75,7 +75,7 @@
     .find-fallback button { flex: 1 1 130px; min-height: 44px; font-size: .88rem; }
     .qr-box { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 0 auto 11px; overflow: hidden; border-radius: 16px; background: #000; }
     .qr-box video { width: 100%; height: 100%; object-fit: cover; }
-    .qr-box::after { content: ""; position: absolute; inset: 18%; border: 3px solid #ffffffd0; border-radius: 14px; box-shadow: 0 0 0 999px #0006; }
+    .qr-box::after { content: ""; position: absolute; inset: 18%; border: 3px solid #ffffffd0; border-radius: 14px; box-shadow: 0 0 0 999px #0006; pointer-events: none; }
     .qr-box[hidden] { display: none; }
     button { min-height: 49px; border: 0; border-radius: 13px; padding: 0 17px; font: inherit; font-weight: 750; cursor: pointer; transition: transform .14s ease, filter .14s ease, background .14s ease; touch-action: manipulation; }
     button:not(:disabled):active { transform: scale(.97); }
@@ -496,13 +496,15 @@
       }
       async function checkLocalFetchAllowed(warmHost) {
         if (location.protocol !== "https:") return { allowed: true, foundTv: null };
+        let permState = "unknown";
         try {
           if (navigator.permissions?.query) {
             const perm = await navigator.permissions.query({ name: "local-network-access" });
-            if (perm?.state === "denied") return { allowed: false, foundTv: null };
+            permState = perm?.state || "unknown";
+            if (permState === "denied") return { allowed: false, foundTv: null };
           }
         } catch {}
-        // Give the browser time for a "Local network access" prompt before short timeouts start.
+        // Give Chrome time for the "Local network access" prompt before short 900 ms probes start.
         if (warmHost) {
           try {
             const response = await request(`http://${warmHost}:8787/api/hello`, 12000);
@@ -513,15 +515,12 @@
             return { allowed: true, foundTv: null };
           } catch {}
         }
-        const started = performance.now();
-        try {
-          await request("http://198.51.100.1/", 220, { mode: "no-cors" });
-          return { allowed: true, foundTv: null };
-        } catch (error) {
-          const elapsed = performance.now() - started;
-          if (error?.name !== "AbortError" && elapsed < 35) return { allowed: false, foundTv: null };
-          return { allowed: true, foundTv: null };
+        if (permState === "prompt") {
+          try {
+            await Promise.any(SUBNETS.slice(0, 6).map((prefix) => request(`http://${prefix}.1/`, 12000, { mode: "no-cors" })));
+          } catch {}
         }
+        return { allowed: true, foundTv: null };
       }
       async function answers(prefix) {
         const started = performance.now();
@@ -644,20 +643,31 @@
       }
 
       async function createQrDetector() {
+        let nativeDetector = null;
         if ("BarcodeDetector" in window) {
           try {
             if (!BarcodeDetector.getSupportedFormats || (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) {
-              const nativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
-              return async (source) => {
-                const codes = await nativeDetector.detect(source);
-                return codes.map((c) => c.rawValue || "").filter(Boolean);
-              };
+              nativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
             }
-          } catch {}
+          } catch {
+            nativeDetector = null;
+          }
         }
         const decodeQr = await loadJsQr();
-        if (!decodeQr || !qrCtx) return null;
+        if (!nativeDetector && (!decodeQr || !qrCtx)) return null;
+        let nativeFailures = 0;
         return async (source) => {
+          if (nativeDetector && nativeFailures < 5) {
+            try {
+              const codes = await nativeDetector.detect(source);
+              const values = codes.map((c) => c.rawValue || "").filter(Boolean);
+              if (values.length) return values;
+              nativeFailures++;
+            } catch {
+              nativeDetector = null;
+            }
+          }
+          if (!decodeQr || !qrCtx) return [];
           const sw = source.videoWidth || source.naturalWidth || source.width || 0;
           const sh = source.videoHeight || source.naturalHeight || source.height || 0;
           if (!sw || !sh) return [];
