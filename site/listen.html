@@ -141,6 +141,11 @@
     .app-shortcut small { max-width: 100%; overflow: hidden; color: #c7d3e5; font-size: .7rem; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
     .app-launch-status { min-height: 1.15em; margin: 9px 1px 0; color: #91a5c1; font-size: .72rem; }
     .remote-controls-head { margin: 0 0 10px; padding: 0 2px; }
+    .learn-controls-btn { min-height: 0; padding: 4px 10px 4px 7px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #2b3442; border-radius: 999px; background: #141922; color: #9fc0f0; font-size: .74rem; font-weight: 650; }
+    .learn-controls-btn span { color: inherit; font-size: inherit; }
+    .learn-controls-btn[aria-expanded="true"] { border-color: #4f8dff; color: #e8f1ff; background: #182336; }
+    .learn-controls-btn .info-badge { width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; border: 1px solid currentColor; font-size: .64rem; font-weight: 800; line-height: 1; }
+    .learn-controls-tip { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #2b3545; border-radius: 12px; background: #101621; color: #b8c8df; font-size: .77rem; line-height: 1.45; }
     .key { min-height: 55px; padding: 6px; display: grid; place-items: center; gap: 1px; color: #eaf2ff; background: #181c23; border: 1px solid #343a44; border-radius: 12px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
     .key .symbol { font-size: 1.12rem; line-height: 1; }
     .key .symbol svg { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -159,7 +164,7 @@
     .volume-meter-track { height: 10px; overflow: hidden; border-radius: 999px; background: #293343; }
     .volume-meter-fill { display: block; width: 0%; height: 100%; border-radius: inherit; background: #4d8dff; transition: width 180ms ease, background-color 180ms ease; }
     .volume-meter.is-muted .volume-meter-fill { background: #75839a; }
-    .touchpad { position: relative; width: 100%; min-height: 330px; aspect-ratio: 1; margin: 14px auto 0; padding: 12px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); overflow: hidden; border: 1px solid #3b4655; border-radius: 30px; background: linear-gradient(145deg, #1b2431, #10151d 72%); box-shadow: inset 0 1px 0 #ffffff12, inset 0 -16px 32px #05070b70, 0 14px 34px #0008; touch-action: none; user-select: none; }
+    .touchpad { position: relative; width: 100%; min-height: 330px; aspect-ratio: 1; margin: 12px auto 4px; padding: 12px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); overflow: hidden; border: 1px solid #3b4655; border-radius: 30px; background: linear-gradient(145deg, #1b2431, #10151d 72%); box-shadow: inset 0 1px 0 #ffffff12, inset 0 -16px 32px #05070b70, 0 14px 34px #0008; touch-action: none; user-select: none; }
     .touchpad::before { content: ""; position: absolute; inset: 8px; border: 1px solid #ffffff0a; border-radius: 23px; pointer-events: none; }
     .touch-trail { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .touch-key { position: relative; z-index: 3; align-self: center; justify-self: center; width: 50px; height: 50px; min-height: 50px; padding: 0; display: grid; place-items: center; color: #eaf2ff; background: #1b222d; border: 1px solid #3b4655; border-radius: 16px; box-shadow: 0 3px 9px #0007; font-size: 1.35rem; }
@@ -167,7 +172,6 @@
     .touch-left { grid-row: 2; grid-column: 1; justify-self: start; }
     .touch-right { grid-row: 2; grid-column: 3; justify-self: end; }
     .touch-down { grid-row: 3; grid-column: 2; align-self: end; }
-    .touchpad-hint { margin: 9px 0 13px; color: #9ba9bf; font-size: .76rem; text-align: center; }
     .remote-form { display: flex; gap: 9px; margin-top: 12px; }
     .remote-form input { min-width: 0; }
     .remote-form button { flex: 0 0 auto; }
@@ -303,7 +307,8 @@
         </div>
       </div>
       <div id="remoteControls" class="controls" hidden>
-        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><span>Tap or swipe</span></div>
+        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><button id="learnControlsBtn" class="learn-controls-btn" type="button" aria-expanded="false" aria-controls="learnControlsTip"><span class="info-badge" aria-hidden="true">i</span><span>Learn controls</span></button></div>
+        <div id="learnControlsTip" class="learn-controls-tip" hidden>Swipe anywhere on the pad to move, tap the pad for OK or use the edge arrows (hold to repeat), and draw a circle clockwise or counter-clockwise to seek.</div>
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad for OK, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
           <button class="key touch-key touch-up remote-key" data-key="19" aria-label="Up" title="Up">↑</button>
@@ -311,7 +316,6 @@
           <button class="key touch-key touch-right remote-key" data-key="22" aria-label="Right" title="Right">→</button>
           <button class="key touch-key touch-down remote-key" data-key="20" aria-label="Down" title="Down">↓</button>
         </div>
-        <p class="touchpad-hint">Swipe to move · tap pad for OK or arrows on edges · circle to seek</p>
         <div id="accessibilityNote" class="pairing" hidden>
           <p>To use <strong>D-pad</strong>, <strong>Back</strong>, <strong>Home</strong>, and <strong>Power</strong>, enable <strong>Audridge</strong> in TV Settings → Accessibility.</p>
           <button id="enableAccessibility" class="secondary" type="button" style="width:100%">Open Accessibility settings on TV</button>
@@ -1181,9 +1185,14 @@
       pairingEl.hidden = !message.pairingNeeded;
       const dpadAvailable = message.dpadEnabled !== false;
       const touchpadEl = document.querySelector("#touchpad");
-      const touchpadHintEl = document.querySelector(".touchpad-hint");
+      const learnControlsBtn = document.querySelector("#learnControlsBtn");
+      const learnControlsTip = document.querySelector("#learnControlsTip");
       if (touchpadEl) touchpadEl.hidden = !dpadAvailable;
-      if (touchpadHintEl) touchpadHintEl.hidden = !dpadAvailable;
+      if (learnControlsBtn) learnControlsBtn.hidden = !dpadAvailable;
+      if (learnControlsTip && !dpadAvailable) {
+        learnControlsTip.hidden = true;
+        if (learnControlsBtn) learnControlsBtn.setAttribute("aria-expanded", "false");
+      }
       const accessibilityNote = document.querySelector("#accessibilityNote");
       if (accessibilityNote) accessibilityNote.hidden = !connected || Boolean(message.accessibilityEnabled);
       remoteConnectButton.disabled = false;
@@ -1728,6 +1737,14 @@
       pairCodeInput.value = "";
     });
     pairCodeInput.addEventListener("input", () => { pairCodeInput.value = pairCodeInput.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 6); });
+    document.querySelector("#learnControlsBtn")?.addEventListener("click", () => {
+      const btn = document.querySelector("#learnControlsBtn");
+      const tip = document.querySelector("#learnControlsTip");
+      if (!btn || !tip) return;
+      const open = tip.hidden;
+      tip.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
     document.querySelector("#enableAccessibility")?.addEventListener("click", () => {
       sendRemote({ type: "remote_launch", link: "audridge://accessibility" });
     });
