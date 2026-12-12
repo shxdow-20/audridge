@@ -140,7 +140,7 @@
     .app-logo.hotstar-wordmark { width: 56px; height: 35px; object-fit: contain; border-radius: 0; }
     .app-shortcut small { max-width: 100%; overflow: hidden; color: #c7d3e5; font-size: .7rem; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
     .app-launch-status { min-height: 1.15em; margin: 9px 1px 0; color: #91a5c1; font-size: .72rem; }
-    .remote-controls-head { margin: 0 0 10px; padding: 0 2px; }
+    .remote-controls-head { justify-content: flex-end; margin: 0 0 10px; padding: 0 2px; }
     .learn-controls-btn { min-height: 0; padding: 4px 10px 4px 7px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #2b3442; border-radius: 999px; background: #141922; color: #9fc0f0; font-size: .74rem; font-weight: 650; }
     .learn-controls-btn span { color: inherit; font-size: inherit; }
     .learn-controls-btn[aria-expanded="true"] { border-color: #4f8dff; color: #e8f1ff; background: #182336; }
@@ -307,7 +307,7 @@
         </div>
       </div>
       <div id="remoteControls" class="controls" hidden>
-        <div class="app-section-head remote-controls-head"><h3>Remote controls</h3><button id="learnControlsBtn" class="learn-controls-btn" type="button" aria-expanded="false" aria-controls="learnControlsTip"><span class="info-badge" aria-hidden="true">i</span><span>Learn controls</span></button></div>
+        <div class="app-section-head remote-controls-head"><button id="learnControlsBtn" class="learn-controls-btn" type="button" aria-expanded="false" aria-controls="learnControlsTip"><span class="info-badge" aria-hidden="true">i</span><span>Learn controls</span></button></div>
         <div id="learnControlsTip" class="learn-controls-tip" hidden>Swipe anywhere on the pad to move, tap the pad for OK or use the edge arrows (hold to repeat), and draw a circle clockwise or counter-clockwise to seek.</div>
         <div id="touchpad" class="touchpad" aria-label="TV touchpad. Swipe to move, tap an arrow or the pad for OK, or draw a circle to seek.">
           <canvas class="touch-trail" aria-hidden="true"></canvas>
